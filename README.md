@@ -64,9 +64,11 @@ IconPilot/
     └── IconPilot.entitlements
 ```
 
-## Distribution notes
+## Ship a downloadable app
 
-The app is **not sandboxed** so it can write Finder icon info on third-party app bundles. That means Mac App Store distribution isn’t a fit; ship with Developer ID + notarization instead.
+IconPilot can’t go on the Mac App Store (it must stay unsandboxed). Ship a **Developer ID–signed, notarized DMG** for direct download.
+
+See **[DISTRIBUTION.md](./DISTRIBUTION.md)** for the full checklist (Apple Developer account → Archive → notarize → DMG → host).
 
 Per [macOSicons API terms](https://macosicons.com/developers): keep creator attribution, don’t embed a shared API key in a public binary (each user should use their own key), and don’t resell the icon library.
 
