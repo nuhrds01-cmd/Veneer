@@ -23,11 +23,12 @@ struct AppDetailView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 18) {
-            Image(nsImage: app.currentIcon(size: 96))
+            Image(nsImage: library.displayIcon(for: app, size: 96))
                 .resizable()
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
+                .id(library.iconOverrides[app.path.path] != nil)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(app.name)

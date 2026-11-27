@@ -1,11 +1,12 @@
 import SwiftUI
 
 struct AppRowView: View {
+    @EnvironmentObject private var library: AppLibraryViewModel
     let app: InstalledApp
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(nsImage: app.currentIcon(size: 36))
+            Image(nsImage: library.displayIcon(for: app, size: 36))
                 .resizable()
                 .frame(width: 36, height: 36)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))

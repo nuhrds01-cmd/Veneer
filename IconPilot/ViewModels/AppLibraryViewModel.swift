@@ -34,6 +34,8 @@ final class AppLibraryViewModel: ObservableObject {
     @Published var statusMessage: String?
     @Published var errorMessage: String?
     @Published var showImporter = false
+    /// In-memory overrides so the UI updates immediately even when NSWorkspace caches.
+    @Published var iconOverrides: [String: NSImage] = [:]
 
     let store = CustomizationStore()
 
@@ -43,6 +45,15 @@ final class AppLibraryViewModel: ObservableObject {
     var selectedApp: InstalledApp? {
         guard let selectedAppID else { return nil }
         return apps.first { $0.id == selectedAppID }
+    }
+
+    func displayIcon(for app: InstalledApp, size: CGFloat = 64) -> NSImage {
+        if let override = iconOverrides[app.path.path] {
+            let copy = override.copy() as? NSImage ?? override
+            copy.size = NSSize(width: size, height: size)
+            return copy
+        }
+        return app.currentIcon(size: size)
     }
 
     var filteredApps: [InstalledApp] {
@@ -160,6 +171,7 @@ final class AppLibraryViewModel: ObservableObject {
         }
         isApplying = true
         errorMessage = nil
+        statusMessage = "Downloading and applying icon…"
         Task {
             do {
                 let image = try await IconApplier.downloadImage(from: url)
@@ -176,7 +188,8 @@ final class AppLibraryViewModel: ObservableObject {
                 )
                 store.upsert(customization)
                 markCustomized(appID: app.id, path: app.path.path, customized: true)
-                statusMessage = "Applied \(icon.attribution) to \(app.name)."
+                iconOverrides[app.path.path] = image
+                statusMessage = "Applied \(icon.attribution) to \(app.name). Dock was refreshed — check the Dock now."
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -187,6 +200,7 @@ final class AppLibraryViewModel: ObservableObject {
     func applyImportedIcon(fileURL: URL, to app: InstalledApp) {
         isApplying = true
         errorMessage = nil
+        statusMessage = "Applying imported icon…"
         Task {
             do {
                 let accessed = fileURL.startAccessingSecurityScopedResource()
@@ -208,7 +222,8 @@ final class AppLibraryViewModel: ObservableObject {
                 )
                 store.upsert(customization)
                 markCustomized(appID: app.id, path: app.path.path, customized: true)
-                statusMessage = "Imported icon applied to \(app.name)."
+                iconOverrides[app.path.path] = image
+                statusMessage = "Imported icon applied to \(app.name). Dock was refreshed — check the Dock now."
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -219,12 +234,14 @@ final class AppLibraryViewModel: ObservableObject {
     func restoreOriginal(for app: InstalledApp) {
         isApplying = true
         errorMessage = nil
+        statusMessage = "Restoring original icon…"
         Task {
             do {
                 try IconApplier.restoreDefault(for: app.path)
                 store.remove(appPath: app.path.path)
                 markCustomized(appID: app.id, path: app.path.path, customized: false)
-                statusMessage = "Restored original icon for \(app.name)."
+                iconOverrides.removeValue(forKey: app.path.path)
+                statusMessage = "Restored original icon for \(app.name). Dock was refreshed."
             } catch {
                 errorMessage = error.localizedDescription
             }
