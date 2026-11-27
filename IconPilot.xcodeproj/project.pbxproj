@@ -1,0 +1,332 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		D8C6F158995142C09128CE6C /* IconPilotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B9FE68B5E84ACAB6741DB1 /* IconPilotApp.swift */; };
+		77D9D32BB8DC4F429343E0C9 /* InstalledApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCF230CAAAA481FB75E7E5A /* InstalledApp.swift */; };
+		506BCDB1B4B842DD97C555C6 /* RemoteIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */; };
+		BEEA173AC959405CA81FF1A9 /* IconCustomization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5462C844BD5946E4A14AC3E7 /* IconCustomization.swift */; };
+		ABEAA9D92F814423AAF82E3A /* AppScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32635E53452349CD9CF6C156 /* AppScanner.swift */; };
+		D5EB20196C7649E1A1C3BF7A /* DockReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1950D254EC6A43F096148171 /* DockReader.swift */; };
+		A83579AE6BF4408CBAEA6B60 /* IconSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B84BAF501DD454AAF7B2F71 /* IconSearchService.swift */; };
+		5771B2884B4C45719621AFD9 /* IconApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6CA76E40DE4FEF8EE1F8A6 /* IconApplier.swift */; };
+		F7F2C41DF06B4E6C8B3B7C65 /* CustomizationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBA1BA07C59A49C9B45BDEC7 /* CustomizationStore.swift */; };
+		F525B0A6F7044CC1B876838C /* ImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F918A993E0D490EB1280B8E /* ImageCache.swift */; };
+		21163ACD3425413FBC3F9C40 /* AppLibraryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 829B789250B14EF1A6D5A67A /* AppLibraryViewModel.swift */; };
+		BBA85D9281E64BB79A1D4D4A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91006EBBC4AD44C68E94910D /* ContentView.swift */; };
+		67DE1B779656468E94933BDF /* AppRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E1FF082CD034EE0BE851187 /* AppRowView.swift */; };
+		EDCFDFD5E53A4045B3AC4B97 /* AppDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9372058178974BE2932F4586 /* AppDetailView.swift */; };
+		CFD33925FF184B4DA8B89B85 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A88073721A447B7AD835DB4 /* SettingsView.swift */; };
+		D9AD46AB9AB94182B9BDC6D7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1EE4A52907D5445EACE0BD2C /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		236A33916E6748D995904385 /* IconPilot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IconPilot.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		53B9FE68B5E84ACAB6741DB1 /* IconPilotApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconPilotApp.swift; sourceTree = "<group>"; };
+		DBCF230CAAAA481FB75E7E5A /* InstalledApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledApp.swift; sourceTree = "<group>"; };
+		99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteIcon.swift; sourceTree = "<group>"; };
+		5462C844BD5946E4A14AC3E7 /* IconCustomization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconCustomization.swift; sourceTree = "<group>"; };
+		32635E53452349CD9CF6C156 /* AppScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppScanner.swift; sourceTree = "<group>"; };
+		1950D254EC6A43F096148171 /* DockReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockReader.swift; sourceTree = "<group>"; };
+		3B84BAF501DD454AAF7B2F71 /* IconSearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconSearchService.swift; sourceTree = "<group>"; };
+		4F6CA76E40DE4FEF8EE1F8A6 /* IconApplier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconApplier.swift; sourceTree = "<group>"; };
+		EBA1BA07C59A49C9B45BDEC7 /* CustomizationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomizationStore.swift; sourceTree = "<group>"; };
+		0F918A993E0D490EB1280B8E /* ImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCache.swift; sourceTree = "<group>"; };
+		829B789250B14EF1A6D5A67A /* AppLibraryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLibraryViewModel.swift; sourceTree = "<group>"; };
+		91006EBBC4AD44C68E94910D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		3E1FF082CD034EE0BE851187 /* AppRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRowView.swift; sourceTree = "<group>"; };
+		9372058178974BE2932F4586 /* AppDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDetailView.swift; sourceTree = "<group>"; };
+		4A88073721A447B7AD835DB4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		1EE4A52907D5445EACE0BD2C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		51709A39E1494C55812B7A39 /* IconPilot.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IconPilot.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		45379B4ED6F2411B97AE22E2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		063BDBBB49CB48FB8F75B8AC = {
+			isa = PBXGroup;
+			children = (
+				CA10F88CC4FE4FDAA2B5857D /* IconPilot */,
+				53F6F4B7D2854BCD9A509B9D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		53F6F4B7D2854BCD9A509B9D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				236A33916E6748D995904385 /* IconPilot.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CA10F88CC4FE4FDAA2B5857D /* IconPilot */ = {
+			isa = PBXGroup;
+			children = (
+				53B9FE68B5E84ACAB6741DB1 /* IconPilotApp.swift */,
+				74C7B3F1CF4B4BAA8FBF2962 /* Models */,
+				C0B396CE230746D8A475CFB4 /* Services */,
+				EDF9477BE2B347958FDC8B83 /* ViewModels */,
+				F4F7F1B2C6AA4196935B1B7F /* Views */,
+				1EE4A52907D5445EACE0BD2C /* Assets.xcassets */,
+				51709A39E1494C55812B7A39 /* IconPilot.entitlements */,
+			);
+			path = IconPilot;
+			sourceTree = "<group>";
+		};
+		74C7B3F1CF4B4BAA8FBF2962 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				DBCF230CAAAA481FB75E7E5A /* InstalledApp.swift */,
+				99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */,
+				5462C844BD5946E4A14AC3E7 /* IconCustomization.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		C0B396CE230746D8A475CFB4 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				32635E53452349CD9CF6C156 /* AppScanner.swift */,
+				1950D254EC6A43F096148171 /* DockReader.swift */,
+				3B84BAF501DD454AAF7B2F71 /* IconSearchService.swift */,
+				4F6CA76E40DE4FEF8EE1F8A6 /* IconApplier.swift */,
+				EBA1BA07C59A49C9B45BDEC7 /* CustomizationStore.swift */,
+				0F918A993E0D490EB1280B8E /* ImageCache.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		EDF9477BE2B347958FDC8B83 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				829B789250B14EF1A6D5A67A /* AppLibraryViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		F4F7F1B2C6AA4196935B1B7F /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				91006EBBC4AD44C68E94910D /* ContentView.swift */,
+				3E1FF082CD034EE0BE851187 /* AppRowView.swift */,
+				9372058178974BE2932F4586 /* AppDetailView.swift */,
+				4A88073721A447B7AD835DB4 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		65697B6FF382459C8C3F1BA3 /* IconPilot */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 16FBEBBF604443B09F72665D /* Build configuration list for PBXNativeTarget "IconPilot" */;
+			buildPhases = (
+				B29DCFC136C244DA8B20D829 /* Sources */,
+				45379B4ED6F2411B97AE22E2 /* Frameworks */,
+				B0A010BF54F34B15BC111447 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IconPilot;
+			productName = IconPilot;
+			productReference = 236A33916E6748D995904385 /* IconPilot.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		52166F2CA83C4E188DAD2D59 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					65697B6FF382459C8C3F1BA3 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 190B23E4E5E046F684855006 /* Build configuration list for PBXProject "IconPilot" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 063BDBBB49CB48FB8F75B8AC;
+			productRefGroup = 53F6F4B7D2854BCD9A509B9D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				65697B6FF382459C8C3F1BA3 /* IconPilot */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B0A010BF54F34B15BC111447 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D9AD46AB9AB94182B9BDC6D7 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B29DCFC136C244DA8B20D829 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D8C6F158995142C09128CE6C /* IconPilotApp.swift in Sources */,
+				77D9D32BB8DC4F429343E0C9 /* InstalledApp.swift in Sources */,
+				506BCDB1B4B842DD97C555C6 /* RemoteIcon.swift in Sources */,
+				BEEA173AC959405CA81FF1A9 /* IconCustomization.swift in Sources */,
+				ABEAA9D92F814423AAF82E3A /* AppScanner.swift in Sources */,
+				D5EB20196C7649E1A1C3BF7A /* DockReader.swift in Sources */,
+				A83579AE6BF4408CBAEA6B60 /* IconSearchService.swift in Sources */,
+				5771B2884B4C45719621AFD9 /* IconApplier.swift in Sources */,
+				F7F2C41DF06B4E6C8B3B7C65 /* CustomizationStore.swift in Sources */,
+				F525B0A6F7044CC1B876838C /* ImageCache.swift in Sources */,
+				21163ACD3425413FBC3F9C40 /* AppLibraryViewModel.swift in Sources */,
+				BBA85D9281E64BB79A1D4D4A /* ContentView.swift in Sources */,
+				67DE1B779656468E94933BDF /* AppRowView.swift in Sources */,
+				EDCFDFD5E53A4045B3AC4B97 /* AppDetailView.swift in Sources */,
+				CFD33925FF184B4DA8B89B85 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		532FC9884F1B462CA9112478 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		5DF2F58C415646B8B9B0CC31 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		44149AB17F134DF1AE77D8D3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = IconPilot/IconPilot.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = IconPilot;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © IconPilot";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iconpilot.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		73D3105E555C403E9393C330 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = IconPilot/IconPilot.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = IconPilot;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © IconPilot";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iconpilot.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		190B23E4E5E046F684855006 /* Build configuration list for PBXProject "IconPilot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				532FC9884F1B462CA9112478 /* Debug */,
+				5DF2F58C415646B8B9B0CC31 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		16FBEBBF604443B09F72665D /* Build configuration list for PBXNativeTarget "IconPilot" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				44149AB17F134DF1AE77D8D3 /* Debug */,
+				73D3105E555C403E9393C330 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 52166F2CA83C4E188DAD2D59 /* Project object */;
+}
