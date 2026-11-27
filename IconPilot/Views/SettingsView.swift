@@ -41,9 +41,12 @@ struct SettingsView: View {
             }
 
             Section("Permissions") {
-                Text("IconPilot needs permission to write Finder info on app bundles. If applying an icon fails, grant Full Disk Access in System Settings › Privacy & Security.")
+                Text("IconPilot must write Finder icon data onto apps in /Applications. Add the IconPilot build you’re running from Xcode to Full Disk Access, then quit and reopen IconPilot.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Button("Open Full Disk Access Settings") {
+                    IconApplier.openFullDiskAccessSettings()
+                }
             }
 
             Section("Attribution") {

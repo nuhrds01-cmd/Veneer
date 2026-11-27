@@ -174,6 +174,8 @@ final class AppLibraryViewModel: ObservableObject {
         statusMessage = "Downloading and applying icon…"
         Task {
             do {
+                // Chromium/Electron apps paint their own Dock tile while running.
+                let wasRunning = await quitIfRunning(app)
                 let image = try await IconApplier.downloadImage(from: url)
                 try IconApplier.apply(image: image, to: app.path)
                 let customization = IconCustomization(
@@ -189,7 +191,9 @@ final class AppLibraryViewModel: ObservableObject {
                 store.upsert(customization)
                 markCustomized(appID: app.id, path: app.path.path, customized: true)
                 iconOverrides[app.path.path] = image
-                statusMessage = "Applied \(icon.attribution) to \(app.name). Dock was refreshed — check the Dock now."
+                statusMessage = wasRunning
+                    ? "Applied \(icon.attribution) to \(app.name). Quit \(app.name) so the Dock can show the new icon — reopen it after you confirm."
+                    : "Applied \(icon.attribution) to \(app.name). Check the Dock (it may flicker once)."
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -203,6 +207,7 @@ final class AppLibraryViewModel: ObservableObject {
         statusMessage = "Applying imported icon…"
         Task {
             do {
+                let wasRunning = await quitIfRunning(app)
                 let accessed = fileURL.startAccessingSecurityScopedResource()
                 defer {
                     if accessed { fileURL.stopAccessingSecurityScopedResource() }
@@ -223,7 +228,9 @@ final class AppLibraryViewModel: ObservableObject {
                 store.upsert(customization)
                 markCustomized(appID: app.id, path: app.path.path, customized: true)
                 iconOverrides[app.path.path] = image
-                statusMessage = "Imported icon applied to \(app.name). Dock was refreshed — check the Dock now."
+                statusMessage = wasRunning
+                    ? "Imported icon applied. Leave \(app.name) quit and check the Dock."
+                    : "Imported icon applied to \(app.name). Check the Dock."
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -237,16 +244,35 @@ final class AppLibraryViewModel: ObservableObject {
         statusMessage = "Restoring original icon…"
         Task {
             do {
+                _ = await quitIfRunning(app)
                 try IconApplier.restoreDefault(for: app.path)
                 store.remove(appPath: app.path.path)
                 markCustomized(appID: app.id, path: app.path.path, customized: false)
                 iconOverrides.removeValue(forKey: app.path.path)
-                statusMessage = "Restored original icon for \(app.name). Dock was refreshed."
+                statusMessage = "Restored original icon for \(app.name)."
             } catch {
                 errorMessage = error.localizedDescription
             }
             isApplying = false
         }
+    }
+
+    /// Returns true if the app was running and we asked it to quit.
+    @discardableResult
+    private func quitIfRunning(_ app: InstalledApp) async -> Bool {
+        guard let running = IconApplier.runningApp(matching: app) else { return false }
+        statusMessage = "Quitting \(app.name) so the Dock can update…"
+        running.terminate()
+        // Give it a moment to exit; force if needed.
+        for _ in 0..<20 {
+            if running.isTerminated { break }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        if !running.isTerminated {
+            running.forceTerminate()
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        return true
     }
 
     /// Re-apply all saved customizations (useful after app updates).

@@ -71,6 +71,10 @@ struct ContentView: View {
             get: { library.errorMessage != nil },
             set: { if !$0 { library.errorMessage = nil } }
         )) {
+            Button("Open Full Disk Access") {
+                IconApplier.openFullDiskAccessSettings()
+                library.errorMessage = nil
+            }
             Button("OK", role: .cancel) { library.errorMessage = nil }
         } message: {
             Text(library.errorMessage ?? "")
