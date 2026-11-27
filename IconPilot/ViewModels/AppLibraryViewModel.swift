@@ -97,7 +97,12 @@ final class AppLibraryViewModel: ObservableObject {
                 } else if let id = self.selectedAppID, !scanned.contains(where: { $0.id == id }) {
                     self.selectedAppID = scanned.first(where: { !$0.isHidden })?.id
                 }
-                if let selected = self.selectedApp {
+                // Let the next run-loop turn handle icon loading so SwiftUI
+                // can finish applying the apps/selection publish first.
+                let selectedID = self.selectedAppID
+                Task { @MainActor in
+                    guard let selectedID,
+                          let selected = self.apps.first(where: { $0.id == selectedID }) else { return }
                     self.loadIcons(for: selected)
                 }
             }
@@ -111,21 +116,25 @@ final class AppLibraryViewModel: ObservableObject {
 
     func loadIcons(for app: InstalledApp) {
         searchTask?.cancel()
-        remoteIcons = []
-        guard hasAPIKey else {
-            statusMessage = "Add a macosicons.com API key in Settings to browse replacements."
-            return
-        }
-
-        isSearchingIcons = true
-        statusMessage = nil
-        errorMessage = nil
         iconSearchGeneration += 1
         let generation = iconSearchGeneration
         let query = app.name
         let key = store.apiKey
+        let keyed = !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
-        searchTask = Task {
+        // Hop off the current view-update turn before mutating @Published state.
+        searchTask = Task { @MainActor in
+            remoteIcons = []
+            guard keyed else {
+                isSearchingIcons = false
+                statusMessage = "Add a macosicons.com API key in Settings to browse replacements."
+                return
+            }
+
+            isSearchingIcons = true
+            statusMessage = nil
+            errorMessage = nil
+
             do {
                 let results = try await IconSearchService.shared.search(query: query, apiKey: key)
                 guard !Task.isCancelled, generation == iconSearchGeneration else { return }

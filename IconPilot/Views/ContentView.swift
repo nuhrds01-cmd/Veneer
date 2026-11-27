@@ -130,7 +130,10 @@ struct AppListSidebar: View {
             .background(.bar)
         }
         .onChange(of: library.selectedAppID) { _, newValue in
-            if let app = library.apps.first(where: { $0.id == newValue }) {
+            // Defer so List selection finishes its view update before we publish.
+            Task { @MainActor in
+                guard let newValue,
+                      let app = library.apps.first(where: { $0.id == newValue }) else { return }
                 library.loadIcons(for: app)
             }
         }
