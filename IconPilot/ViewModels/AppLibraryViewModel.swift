@@ -34,13 +34,17 @@ final class AppLibraryViewModel: ObservableObject {
     @Published var statusMessage: String?
     @Published var errorMessage: String?
     @Published var showImporter = false
+    @Published var showErrorAlert = false
     /// In-memory overrides so the UI updates immediately even when NSWorkspace caches.
     @Published var iconOverrides: [String: NSImage] = [:]
+    /// Bumped whenever Settings-facing store data changes so the UI refreshes.
+    @Published private(set) var storeRevision = 0
 
     let store = CustomizationStore()
 
     private var searchTask: Task<Void, Never>?
     private var iconSearchGeneration = 0
+    private var didInitialScan = false
 
     var selectedApp: InstalledApp? {
         guard let selectedAppID else { return nil }
@@ -80,49 +84,63 @@ final class AppLibraryViewModel: ObservableObject {
         !store.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    init() {
+    /// Call from a view `.task` / `.onAppear` — never from `init`, so we don't
+    /// publish during SwiftUI's StateObject setup.
+    func startIfNeeded() {
+        guard !didInitialScan else { return }
+        didInitialScan = true
         refreshApps()
     }
 
     func refreshApps() {
-        isScanning = true
-        errorMessage = nil
-        let dock = DockReader.pinnedApps()
-        let roots = AppScanner.defaultSearchRoots + store.extraSearchFolders
-        let customizations = store.items
-        let hidden = store.hiddenAppIDs
+        // Defer publishes off the current view-update turn.
+        Task { @MainActor in
+            await Task.yield()
+            isScanning = true
 
-        Task.detached(priority: .userInitiated) {
-            let scanned = AppScanner.scan(
-                roots: roots,
-                dockBundleIDs: dock.bundleIDs,
-                dockPaths: dock.paths,
-                customizations: customizations,
-                hiddenIDs: hidden
-            )
-            await MainActor.run {
-                self.apps = scanned
-                self.isScanning = false
-                if self.selectedAppID == nil {
-                    self.selectedAppID = scanned.first(where: { !$0.isHidden })?.id
-                } else if let id = self.selectedAppID, !scanned.contains(where: { $0.id == id }) {
-                    self.selectedAppID = scanned.first(where: { !$0.isHidden })?.id
-                }
-                // Let the next run-loop turn handle icon loading so SwiftUI
-                // can finish applying the apps/selection publish first.
-                let selectedID = self.selectedAppID
-                Task { @MainActor in
-                    guard let selectedID,
-                          let selected = self.apps.first(where: { $0.id == selectedID }) else { return }
-                    self.loadIcons(for: selected)
-                }
+            let dock = DockReader.pinnedApps()
+            let roots = AppScanner.defaultSearchRoots + store.extraSearchFolders
+            let customizations = store.items
+            let hidden = store.hiddenAppIDs
+
+            let scanned = await Task.detached(priority: .userInitiated) {
+                AppScanner.scan(
+                    roots: roots,
+                    dockBundleIDs: dock.bundleIDs,
+                    dockPaths: dock.paths,
+                    customizations: customizations,
+                    hiddenIDs: hidden
+                )
+            }.value
+
+            await Task.yield()
+            apps = scanned
+            isScanning = false
+
+            if selectedAppID == nil {
+                selectedAppID = scanned.first(where: { !$0.isHidden })?.id
+            } else if let id = selectedAppID, !scanned.contains(where: { $0.id == id }) {
+                selectedAppID = scanned.first(where: { !$0.isHidden })?.id
+            }
+
+            if let selected = selectedApp {
+                loadIcons(for: selected)
             }
         }
     }
 
-    func select(_ app: InstalledApp) {
-        selectedAppID = app.id
-        loadIcons(for: app)
+    /// Called from `onChange` after List updates selection — only loads icons,
+    /// does not write `selectedAppID` again (that would re-enter the update).
+    func selectAppID(_ id: String?) {
+        Task { @MainActor in
+            await Task.yield()
+            if let id, let app = apps.first(where: { $0.id == id }) {
+                loadIcons(for: app)
+            } else {
+                remoteIcons = []
+                isSearchingIcons = false
+            }
+        }
     }
 
     func loadIcons(for app: InstalledApp) {
@@ -133,8 +151,8 @@ final class AppLibraryViewModel: ObservableObject {
         let key = store.apiKey
         let keyed = !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
-        // Hop off the current view-update turn before mutating @Published state.
         searchTask = Task { @MainActor in
+            await Task.yield()
             remoteIcons = []
             guard keyed else {
                 isSearchingIcons = false
@@ -144,11 +162,11 @@ final class AppLibraryViewModel: ObservableObject {
 
             isSearchingIcons = true
             statusMessage = nil
-            errorMessage = nil
 
             do {
                 let results = try await IconSearchService.shared.search(query: query, apiKey: key)
                 guard !Task.isCancelled, generation == iconSearchGeneration else { return }
+                await Task.yield()
                 remoteIcons = results
                 isSearchingIcons = false
                 if results.isEmpty {
@@ -158,23 +176,23 @@ final class AppLibraryViewModel: ObservableObject {
                 }
             } catch {
                 guard !Task.isCancelled, generation == iconSearchGeneration else { return }
+                await Task.yield()
                 isSearchingIcons = false
-                errorMessage = error.localizedDescription
+                presentError(error.localizedDescription)
             }
         }
     }
 
     func applyRemoteIcon(_ icon: RemoteIcon, to app: InstalledApp) {
         guard let url = icon.downloadURL else {
-            errorMessage = "This icon has no downloadable file."
+            presentError("This icon has no downloadable file.")
             return
         }
-        isApplying = true
-        errorMessage = nil
-        statusMessage = "Downloading and applying icon…"
-        Task {
+        Task { @MainActor in
+            await Task.yield()
+            isApplying = true
+            statusMessage = "Downloading and applying icon…"
             do {
-                // Chromium/Electron apps paint their own Dock tile while running.
                 let wasRunning = await quitIfRunning(app)
                 let image = try await IconApplier.downloadImage(from: url)
                 try IconApplier.apply(image: image, to: app.path)
@@ -192,20 +210,20 @@ final class AppLibraryViewModel: ObservableObject {
                 markCustomized(appID: app.id, path: app.path.path, customized: true)
                 iconOverrides[app.path.path] = image
                 statusMessage = wasRunning
-                    ? "Applied \(icon.attribution) to \(app.name). Quit \(app.name) so the Dock can show the new icon — reopen it after you confirm."
+                    ? "Applied \(icon.attribution) to \(app.name). Leave \(app.name) quit and check the Dock."
                     : "Applied \(icon.attribution) to \(app.name). Check the Dock (it may flicker once)."
             } catch {
-                errorMessage = error.localizedDescription
+                presentError(error.localizedDescription)
             }
             isApplying = false
         }
     }
 
     func applyImportedIcon(fileURL: URL, to app: InstalledApp) {
-        isApplying = true
-        errorMessage = nil
-        statusMessage = "Applying imported icon…"
-        Task {
+        Task { @MainActor in
+            await Task.yield()
+            isApplying = true
+            statusMessage = "Applying imported icon…"
             do {
                 let wasRunning = await quitIfRunning(app)
                 let accessed = fileURL.startAccessingSecurityScopedResource()
@@ -232,17 +250,17 @@ final class AppLibraryViewModel: ObservableObject {
                     ? "Imported icon applied. Leave \(app.name) quit and check the Dock."
                     : "Imported icon applied to \(app.name). Check the Dock."
             } catch {
-                errorMessage = error.localizedDescription
+                presentError(error.localizedDescription)
             }
             isApplying = false
         }
     }
 
     func restoreOriginal(for app: InstalledApp) {
-        isApplying = true
-        errorMessage = nil
-        statusMessage = "Restoring original icon…"
-        Task {
+        Task { @MainActor in
+            await Task.yield()
+            isApplying = true
+            statusMessage = "Restoring original icon…"
             do {
                 _ = await quitIfRunning(app)
                 try IconApplier.restoreDefault(for: app.path)
@@ -251,19 +269,17 @@ final class AppLibraryViewModel: ObservableObject {
                 iconOverrides.removeValue(forKey: app.path.path)
                 statusMessage = "Restored original icon for \(app.name)."
             } catch {
-                errorMessage = error.localizedDescription
+                presentError(error.localizedDescription)
             }
             isApplying = false
         }
     }
 
-    /// Returns true if the app was running and we asked it to quit.
     @discardableResult
     private func quitIfRunning(_ app: InstalledApp) async -> Bool {
         guard let running = IconApplier.runningApp(matching: app) else { return false }
         statusMessage = "Quitting \(app.name) so the Dock can update…"
         running.terminate()
-        // Give it a moment to exit; force if needed.
         for _ in 0..<20 {
             if running.isTerminated { break }
             try? await Task.sleep(nanoseconds: 100_000_000)
@@ -275,11 +291,10 @@ final class AppLibraryViewModel: ObservableObject {
         return true
     }
 
-    /// Re-apply all saved customizations (useful after app updates).
     func reapplyAllCustomizations() {
-        isApplying = true
-        errorMessage = nil
-        Task {
+        Task { @MainActor in
+            await Task.yield()
+            isApplying = true
             var restored = 0
             var failed = 0
             for item in store.items.values {
@@ -296,7 +311,6 @@ final class AppLibraryViewModel: ObservableObject {
                         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
                         image = try IconApplier.loadImage(from: url)
                     case .remote:
-                        // Re-search by name and prefer matching remote ID if still available
                         guard hasAPIKey else {
                             failed += 1
                             continue
@@ -319,31 +333,34 @@ final class AppLibraryViewModel: ObservableObject {
                     failed += 1
                 }
             }
-            refreshApps()
             statusMessage = "Re-applied \(restored) icon\(restored == 1 ? "" : "s")\(failed > 0 ? " · \(failed) failed" : "")."
             isApplying = false
+            refreshApps()
         }
     }
 
     func toggleHidden(for app: InstalledApp) {
-        let next = !app.isHidden
-        store.setHidden(app.id, hidden: next)
-        if let index = apps.firstIndex(where: { $0.id == app.id }) {
-            apps[index].isHidden = next
-        }
-        if next, selectedAppID == app.id {
-            selectedAppID = filteredApps.first?.id
-            if let selected = selectedApp {
-                loadIcons(for: selected)
-            } else {
-                remoteIcons = []
+        Task { @MainActor in
+            await Task.yield()
+            let next = !app.isHidden
+            store.setHidden(app.id, hidden: next)
+            if let index = apps.firstIndex(where: { $0.id == app.id }) {
+                apps[index].isHidden = next
+            }
+            if next, selectedAppID == app.id {
+                selectedAppID = filteredApps.first?.id
+                if let selected = selectedApp {
+                    loadIcons(for: selected)
+                } else {
+                    remoteIcons = []
+                }
             }
         }
     }
 
     func saveAPIKey(_ key: String) {
         store.saveAPIKey(key)
-        objectWillChange.send()
+        storeRevision += 1
         if let selected = selectedApp {
             loadIcons(for: selected)
         }
@@ -351,14 +368,24 @@ final class AppLibraryViewModel: ObservableObject {
 
     func addSearchFolder(_ url: URL) {
         store.addSearchFolder(url)
-        objectWillChange.send()
+        storeRevision += 1
         refreshApps()
     }
 
     func removeSearchFolder(_ url: URL) {
         store.removeSearchFolder(url)
-        objectWillChange.send()
+        storeRevision += 1
         refreshApps()
+    }
+
+    func presentError(_ message: String) {
+        errorMessage = message
+        showErrorAlert = true
+    }
+
+    func dismissError() {
+        showErrorAlert = false
+        errorMessage = nil
     }
 
     private func markCustomized(appID: String, path: String, customized: Bool) {

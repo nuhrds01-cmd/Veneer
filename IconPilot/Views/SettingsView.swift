@@ -32,6 +32,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .id(library.storeRevision)
                 Button("Add Folder…") {
                     showFolderPicker = true
                 }

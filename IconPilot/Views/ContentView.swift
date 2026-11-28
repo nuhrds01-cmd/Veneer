@@ -56,7 +56,7 @@ struct ContentView: View {
                     library.applyImportedIcon(fileURL: url, to: app)
                 }
             case .failure(let error):
-                library.errorMessage = error.localizedDescription
+                library.presentError(error.localizedDescription)
             }
         }
         .overlay(alignment: .bottom) {
@@ -67,17 +67,22 @@ struct ContentView: View {
                     .padding()
             }
         }
-        .alert("Something went wrong", isPresented: Binding(
-            get: { library.errorMessage != nil },
-            set: { if !$0 { library.errorMessage = nil } }
-        )) {
+        .alert(
+            "Something went wrong",
+            isPresented: $library.showErrorAlert
+        ) {
             Button("Open Full Disk Access") {
                 IconApplier.openFullDiskAccessSettings()
-                library.errorMessage = nil
+                library.dismissError()
             }
-            Button("OK", role: .cancel) { library.errorMessage = nil }
+            Button("OK", role: .cancel) {
+                library.dismissError()
+            }
         } message: {
             Text(library.errorMessage ?? "")
+        }
+        .task {
+            library.startIfNeeded()
         }
     }
 }
@@ -134,12 +139,7 @@ struct AppListSidebar: View {
             .background(.bar)
         }
         .onChange(of: library.selectedAppID) { _, newValue in
-            // Defer so List selection finishes its view update before we publish.
-            Task { @MainActor in
-                guard let newValue,
-                      let app = library.apps.first(where: { $0.id == newValue }) else { return }
-                library.loadIcons(for: app)
-            }
+            library.selectAppID(newValue)
         }
     }
 }

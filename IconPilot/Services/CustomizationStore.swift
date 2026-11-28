@@ -1,11 +1,13 @@
 import Foundation
 
+/// Persistence only — not an ObservableObject, so loading/saving never
+/// publishes during SwiftUI view updates. The view model owns UI publishes.
 @MainActor
-final class CustomizationStore: ObservableObject {
-    @Published private(set) var items: [String: IconCustomization] = [:]
-    @Published var hiddenAppIDs: Set<String> = []
-    @Published var apiKey: String = ""
-    @Published var extraSearchFolders: [URL] = []
+final class CustomizationStore {
+    private(set) var items: [String: IconCustomization] = [:]
+    private(set) var hiddenAppIDs: Set<String> = []
+    private(set) var apiKey: String = ""
+    private(set) var extraSearchFolders: [URL] = []
 
     private let defaults = UserDefaults.standard
     private let customizationsKey = "iconpilot.customizations"
@@ -14,10 +16,7 @@ final class CustomizationStore: ObservableObject {
     private let foldersKey = "iconpilot.extraFolders"
 
     init() {
-        load()
-    }
-
-    func load() {
+        // Read without any ObservableObject publishes.
         if let data = defaults.data(forKey: customizationsKey),
            let decoded = try? JSONDecoder().decode([IconCustomization].self, from: data) {
             items = Dictionary(uniqueKeysWithValues: decoded.map { ($0.appPath, $0) })
