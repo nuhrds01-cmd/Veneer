@@ -23,6 +23,64 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle(
+                    "Auto re-apply after app updates",
+                    isOn: Binding(
+                        get: { library.store.autoReapplyEnabled },
+                        set: { library.setAutoReapplyEnabled($0) }
+                    )
+                )
+                Text("When Veneer notices a saved icon was cleared (common after updates), it restores it automatically.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if library.pendingCount > 0 {
+                    Text("\(library.pendingCount) app\(library.pendingCount == 1 ? "" : "s") waiting to restore.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.accentBlue)
+                    Button("Apply Pending Now") {
+                        library.reapplyPendingCustomizations()
+                    }
+                    .disabled(library.isApplying)
+                }
+            } header: {
+                Text("Watch & restore")
+            }
+            .id(library.storeRevision)
+
+            Section {
+                ForEach(library.store.profiles) { profile in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(profile.name)
+                            Text("\(profile.items.count) icon\(profile.items.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Apply") {
+                            library.applyProfile(profile)
+                        }
+                        .disabled(library.isApplying)
+                        Button("Delete", role: .destructive) {
+                            library.deleteProfile(profile)
+                        }
+                    }
+                }
+                if library.store.profiles.isEmpty {
+                    Text("Save a profile from the toolbar to switch Dock finishes later.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Button("Save Current as Profile…") {
+                    library.beginSaveProfile()
+                }
+                .disabled(library.store.items.isEmpty)
+            } header: {
+                Text("Profiles")
+            }
+            .id("profiles-\(library.storeRevision)")
+
+            Section {
                 ForEach(library.store.extraSearchFolders, id: \.path) { folder in
                     HStack {
                         Text(folder.path)

@@ -31,8 +31,12 @@ macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts 
 | Feature | What it does |
 | :--- | :--- |
 | **Explore** | Browse thousands of alternatives for hundreds of Mac apps via `macosicons.com` |
-| **Find** | Search everything installed; filter by Dock, customized, or hidden apps |
+| **Find** | Search everything installed; filter by Dock, customized, pending, favorites, or hidden |
 | **Apply** | One-click swap — sets the Finder custom icon and refreshes the Dock |
+| **Batch** | ⌘-click multiple apps and apply one replacement to the whole set |
+| **Profiles** | Save a Dock finish (Work / Dark / Minimal) and switch it back later |
+| **Watch** | Detect cleared icons after app updates and auto re-apply (optional) |
+| **Menu bar** | Quick re-apply, pending count, and jump back to the last app |
 | **Import** | Drop in your own `.icns` or `.png` files and manage them alongside web picks |
 | **Restore** | Revert back to original factory icons whenever you change your mind |
 | **Re-apply** | Push saved picks again in one click after an app updates |
@@ -54,7 +58,7 @@ macOS blocks unsigned writes to other apps under `/Applications`. Full Disk Acce
 Yes, to search community replacements. Keys are free — create one at [macosicons.com/developers](https://macosicons.com/developers), paste it in **Settings**, and it stays on your Mac (never baked into the app).
 
 **My custom icon disappeared after an app update**  
-Updates often clear custom icons. Select the app and re-apply, or use **Re-apply All** in the toolbar.
+Updates often clear custom icons. Veneer watches Applications folders and can **auto re-apply** (Settings → Watch & restore). You can also use **Apply Pending**, **Re-apply All**, or the menu bar item.
 
 **I applied an icon but the Dock still shows the old one**  
 Fully quit the app with `⌘Q` (especially Chromium/Electron apps), then look again. You can also try **Re-apply**.
