@@ -97,6 +97,14 @@ enum IconApplier {
         }
     }
 
+    /// Modification date of Contents/Info.plist (or the .app) for update detection.
+    static func contentModificationDate(for appURL: URL) -> Date? {
+        let info = appURL.appendingPathComponent("Contents/Info.plist")
+        let target = FileManager.default.fileExists(atPath: info.path) ? info : appURL
+        return try? FileManager.default
+            .attributesOfItem(atPath: target.path)[.modificationDate] as? Date
+    }
+
     static func runningApp(matching app: InstalledApp) -> NSRunningApplication? {
         if let bundleID = app.bundleIdentifier {
             if let match = NSWorkspace.shared.runningApplications.first(where: {
@@ -147,7 +155,7 @@ enum IconApplier {
     }
 
     /// Finder stores a custom icon as a hidden `Icon\r` file inside the .app.
-    private static func hasCustomIconMarker(at appURL: URL) -> Bool {
+    static func hasCustomIconMarker(at appURL: URL) -> Bool {
         let marker = appURL.appendingPathComponent("Icon\r")
         if FileManager.default.fileExists(atPath: marker.path) {
             return true

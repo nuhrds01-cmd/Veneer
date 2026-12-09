@@ -33,9 +33,19 @@ struct AppDetailView: View {
                 .id(library.iconOverrides[app.path.path] != nil)
 
             VStack(alignment: .leading, spacing: 10) {
-                Text(app.name)
-                    .font(.system(.largeTitle, design: .default, weight: .semibold))
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(app.name)
+                        .font(.system(.largeTitle, design: .default, weight: .semibold))
+                        .lineLimit(2)
+                    Button {
+                        library.toggleFavorite(for: app)
+                    } label: {
+                        Image(systemName: library.isFavorite(app) ? "star.fill" : "star")
+                            .foregroundStyle(library.isFavorite(app) ? Color.yellow : Color.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(library.isFavorite(app) ? "Remove favorite" : "Add favorite")
+                }
 
                 if let bundleID = app.bundleIdentifier {
                     Text(bundleID)
@@ -44,7 +54,20 @@ struct AppDetailView: View {
                         .textSelection(.enabled)
                 }
 
+                if library.isPending(app) {
+                    Label("Icon cleared by an update — re-apply to restore", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.accentBlue)
+                }
+
                 HStack(spacing: 8) {
+                    if library.isPending(app) {
+                        Button("Re-apply Saved") {
+                            library.reapplyCustomization(for: app)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+
                     if app.isCustomized {
                         Button("Restore Original") {
                             library.restoreOriginal(for: app)
@@ -87,7 +110,7 @@ struct AppDetailView: View {
                     .font(.title2.weight(.semibold))
                 Spacer()
                 if !library.remoteIcons.isEmpty {
-                    Text("Click an icon to apply")
+                    Text("Click an icon to apply · ranked by name match")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
@@ -112,7 +135,10 @@ struct AppDetailView: View {
             } else {
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(library.remoteIcons) { icon in
-                        RemoteIconCell(icon: icon) {
+                        RemoteIconCell(
+                            icon: icon,
+                            confidence: library.matchConfidence(for: icon, app: app)
+                        ) {
                             library.applyRemoteIcon(icon, to: app)
                         }
                         .disabled(library.isApplying)
@@ -125,10 +151,16 @@ struct AppDetailView: View {
 
 struct RemoteIconCell: View {
     let icon: RemoteIcon
+    var confidence: Double = 0
     let onApply: () -> Void
 
     @State private var preview: NSImage?
     @State private var hovering = false
+
+    private var confidenceLabel: String? {
+        guard confidence >= 0.35 else { return nil }
+        return "\(Int((confidence * 100).rounded()))% match"
+    }
 
     var body: some View {
         Button(action: onApply) {
@@ -166,6 +198,12 @@ struct RemoteIconCell: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .frame(maxWidth: Theme.galleryIconSize + 8)
+
+                if let confidenceLabel {
+                    Text(confidenceLabel)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Theme.accentBlue.opacity(0.9))
+                }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)

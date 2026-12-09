@@ -7,16 +7,38 @@ enum AppListFilter: String, CaseIterable, Identifiable {
     case all
     case dock
     case customized
+    case pending
+    case favorites
     case hidden
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .all: return "All Apps"
-        case .dock: return "In Dock"
-        case .customized: return "Customized"
+        case .all: return "All"
+        case .dock: return "Dock"
+        case .customized: return "Custom"
+        case .pending: return "Pending"
+        case .favorites: return "Favorites"
         case .hidden: return "Hidden"
+        }
+    }
+}
+
+enum AppSortMode: String, CaseIterable, Identifiable {
+    case name
+    case favoritesFirst
+    case hasReplacements
+    case pendingFirst
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .name: return "Name"
+        case .favoritesFirst: return "Favorites"
+        case .hasReplacements: return "Has replacements"
+        case .pendingFirst: return "Pending first"
         }
     }
 }
@@ -24,9 +46,11 @@ enum AppListFilter: String, CaseIterable, Identifiable {
 @MainActor
 final class AppLibraryViewModel: ObservableObject {
     @Published var apps: [InstalledApp] = []
-    @Published var selectedAppID: String?
+    /// Multi-select for batch apply; primary selection drives the detail pane.
+    @Published var selectedAppIDs: Set<String> = []
     @Published var searchText = ""
     @Published var filter: AppListFilter = .all
+    @Published var sortMode: AppSortMode = .name
     @Published var remoteIcons: [RemoteIcon] = []
     @Published var isScanning = false
     @Published var isSearchingIcons = false
@@ -35,22 +59,53 @@ final class AppLibraryViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var showImporter = false
     @Published var showErrorAlert = false
+    @Published var showSaveProfileSheet = false
+    @Published var profileNameDraft = ""
     /// In-memory overrides so the UI updates immediately even when NSWorkspace caches.
     @Published var iconOverrides: [String: NSImage] = [:]
     /// Bumped whenever Settings-facing store data changes so the UI refreshes.
     @Published private(set) var storeRevision = 0
+    /// Paths whose saved Veneer icons were cleared (usually by an app update).
+    @Published private(set) var pendingAppPaths: [String] = []
+    /// Cached macosicons hit counts keyed by app id (path).
+    @Published private(set) var replacementCounts: [String: Int] = [:]
 
     let store = CustomizationStore()
 
     private var searchTask: Task<Void, Never>?
     private var scanTask: Task<Void, Never>?
+    private var autoReapplyTask: Task<Void, Never>?
     private var iconSearchGeneration = 0
     private var lastIconQueryAppID: String?
     private var didInitialScan = false
+    private var watcher: AppUpdateWatcher?
+    private var isAutoReapplying = false
+
+    var selectedAppID: String? {
+        get { selectedAppIDs.first }
+        set {
+            if let newValue {
+                selectedAppIDs = [newValue]
+            } else {
+                selectedAppIDs = []
+            }
+        }
+    }
 
     var selectedApp: InstalledApp? {
-        guard let selectedAppID else { return nil }
-        return apps.first { $0.id == selectedAppID }
+        guard let id = selectedAppID else { return nil }
+        return apps.first { $0.id == id }
+    }
+
+    var selectedApps: [InstalledApp] {
+        apps.filter { selectedAppIDs.contains($0.id) }
+    }
+
+    var pendingCount: Int { pendingAppPaths.count }
+
+    var lastSelectedApp: InstalledApp? {
+        guard let id = store.lastSelectedAppID else { return nil }
+        return apps.first { $0.id == id }
     }
 
     func displayIcon(for app: InstalledApp, size: CGFloat = 64) -> NSImage {
@@ -62,8 +117,26 @@ final class AppLibraryViewModel: ObservableObject {
         return app.currentIcon(size: size)
     }
 
+    func isFavorite(_ app: InstalledApp) -> Bool {
+        store.favoriteAppIDs.contains(app.id)
+            || (app.bundleIdentifier.map { store.favoriteAppIDs.contains($0) } ?? false)
+    }
+
+    func isPending(_ app: InstalledApp) -> Bool {
+        pendingAppPaths.contains(app.path.path)
+    }
+
+    func replacementCount(for app: InstalledApp) -> Int? {
+        replacementCounts[app.id]
+    }
+
+    /// 0…1 name similarity between a remote hit and the selected app.
+    func matchConfidence(for icon: RemoteIcon, app: InstalledApp) -> Double {
+        Self.nameSimilarity(icon.appName, app.name)
+    }
+
     var filteredApps: [InstalledApp] {
-        apps.filter { app in
+        let filtered = apps.filter { app in
             switch filter {
             case .all:
                 return !app.isHidden
@@ -71,6 +144,10 @@ final class AppLibraryViewModel: ObservableObject {
                 return app.isInDock && !app.isHidden
             case .customized:
                 return app.isCustomized && !app.isHidden
+            case .pending:
+                return isPending(app) && !app.isHidden
+            case .favorites:
+                return isFavorite(app) && !app.isHidden
             case .hidden:
                 return app.isHidden
             }
@@ -79,6 +156,28 @@ final class AppLibraryViewModel: ObservableObject {
             guard !searchText.isEmpty else { return true }
             return app.name.localizedCaseInsensitiveContains(searchText)
                 || (app.bundleIdentifier?.localizedCaseInsensitiveContains(searchText) ?? false)
+        }
+
+        return filtered.sorted { lhs, rhs in
+            switch sortMode {
+            case .name:
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            case .favoritesFirst:
+                let lf = isFavorite(lhs)
+                let rf = isFavorite(rhs)
+                if lf != rf { return lf && !rf }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            case .hasReplacements:
+                let lc = replacementCounts[lhs.id] ?? -1
+                let rc = replacementCounts[rhs.id] ?? -1
+                if lc != rc { return lc > rc }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            case .pendingFirst:
+                let lp = isPending(lhs)
+                let rp = isPending(rhs)
+                if lp != rp { return lp && !rp }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
         }
     }
 
@@ -91,12 +190,12 @@ final class AppLibraryViewModel: ObservableObject {
     func startIfNeeded() {
         guard !didInitialScan else { return }
         didInitialScan = true
+        startWatcher()
         refreshApps()
     }
 
     func refreshApps() {
         scanTask?.cancel()
-        // Defer publishes off the current view-update turn.
         scanTask = Task { @MainActor in
             await Task.yield()
             isScanning = true
@@ -122,28 +221,47 @@ final class AppLibraryViewModel: ObservableObject {
             apps = scanned
             isScanning = false
 
-            let previousID = selectedAppID
-            if selectedAppID == nil {
-                selectedAppID = scanned.first(where: { !$0.isHidden })?.id
-            } else if let id = selectedAppID, !scanned.contains(where: { $0.id == id }) {
-                selectedAppID = scanned.first(where: { !$0.isHidden })?.id
+            let previousIDs = selectedAppIDs
+            if selectedAppIDs.isEmpty {
+                if let last = store.lastSelectedAppID, scanned.contains(where: { $0.id == last }) {
+                    selectedAppIDs = [last]
+                } else if let first = scanned.first(where: { !$0.isHidden }) {
+                    selectedAppIDs = [first.id]
+                }
+            } else {
+                let stillPresent = selectedAppIDs.filter { id in scanned.contains(where: { $0.id == id }) }
+                if stillPresent.isEmpty {
+                    selectedAppIDs = scanned.first(where: { !$0.isHidden }).map { [$0.id] } ?? []
+                } else {
+                    selectedAppIDs = Set(stillPresent)
+                }
             }
 
-            // Only load here when selection did not change (onChange would miss it).
-            // When selection changes, AppListSidebar.onChange loads icons.
-            if selectedAppID == previousID, let selected = selectedApp {
+            refreshPending(triggerAutoReapply: true)
+
+            if selectedAppIDs == previousIDs, let selected = selectedApp {
                 loadIcons(for: selected, force: true)
             }
         }
     }
 
     /// Called from `onChange` after List updates selection — only loads icons,
-    /// does not write `selectedAppID` again (that would re-enter the update).
-    func selectAppID(_ id: String?) {
+    /// does not write selection again (that would re-enter the update).
+    func selectAppIDs(_ ids: Set<String>) {
         Task { @MainActor in
             await Task.yield()
-            if let id, let app = apps.first(where: { $0.id == id }) {
-                loadIcons(for: app)
+            if let id = ids.first, let app = apps.first(where: { $0.id == id }) {
+                store.setLastSelectedAppID(id)
+                storeRevision += 1
+                // Only auto-search when a single app is selected.
+                if ids.count == 1 {
+                    loadIcons(for: app)
+                } else {
+                    lastIconQueryAppID = nil
+                    remoteIcons = []
+                    isSearchingIcons = false
+                    statusMessage = "\(ids.count) apps selected — pick an icon to apply to all."
+                }
             } else {
                 lastIconQueryAppID = nil
                 remoteIcons = []
@@ -181,12 +299,16 @@ final class AppLibraryViewModel: ObservableObject {
                 let results = try await IconSearchService.shared.search(query: query, apiKey: key)
                 guard !Task.isCancelled, generation == iconSearchGeneration else { return }
                 await Task.yield()
-                remoteIcons = results
+                let ranked = results.sorted {
+                    Self.nameSimilarity($0.appName, app.name) > Self.nameSimilarity($1.appName, app.name)
+                }
+                remoteIcons = ranked
+                replacementCounts[app.id] = ranked.count
                 isSearchingIcons = false
-                if results.isEmpty {
+                if ranked.isEmpty {
                     statusMessage = "No icons found for “\(query)” on macosicons.com."
                 } else {
-                    statusMessage = "\(results.count) icon\(results.count == 1 ? "" : "s") from macosicons.com"
+                    statusMessage = "\(ranked.count) icon\(ranked.count == 1 ? "" : "s") from macosicons.com"
                 }
             } catch {
                 guard !Task.isCancelled, generation == iconSearchGeneration else { return }
@@ -198,6 +320,11 @@ final class AppLibraryViewModel: ObservableObject {
     }
 
     func applyRemoteIcon(_ icon: RemoteIcon, to app: InstalledApp) {
+        let targets = selectedApps.count > 1 ? selectedApps : [app]
+        applyRemoteIcon(icon, to: targets)
+    }
+
+    func applyRemoteIcon(_ icon: RemoteIcon, to targets: [InstalledApp]) {
         guard let url = icon.downloadURL else {
             presentError("This icon has no downloadable file.")
             return
@@ -205,31 +332,49 @@ final class AppLibraryViewModel: ObservableObject {
         Task { @MainActor in
             await Task.yield()
             isApplying = true
-            statusMessage = "Downloading and applying icon…"
-            do {
-                let wasRunning = await quitIfRunning(app)
-                let image = try await IconApplier.downloadImage(from: url)
-                try IconApplier.apply(image: image, to: app.path)
-                let customization = IconCustomization(
-                    appPath: app.path.path,
-                    bundleIdentifier: app.bundleIdentifier,
-                    appName: app.name,
-                    source: .remote,
-                    appliedAt: Date(),
-                    remoteIconID: icon.id,
-                    credit: icon.credit,
-                    localIconBookmark: nil
-                )
-                store.upsert(customization)
-                markCustomized(appID: app.id, path: app.path.path, customized: true)
-                iconOverrides[app.path.path] = image
-                statusMessage = wasRunning
-                    ? "Applied \(icon.attribution) to \(app.name). Leave \(app.name) quit and check the Dock."
-                    : "Applied \(icon.attribution) to \(app.name). Check the Dock (it may flicker once)."
-            } catch {
-                presentError(error.localizedDescription)
+            var applied = 0
+            var failed = 0
+            for target in targets {
+                statusMessage = "Applying to \(target.name)…"
+                do {
+                    let wasRunning = await quitIfRunning(target)
+                    let image = try await IconApplier.downloadImage(from: url)
+                    try IconApplier.apply(image: image, to: target.path)
+                    let customization = IconCustomization(
+                        appPath: target.path.path,
+                        bundleIdentifier: target.bundleIdentifier,
+                        appName: target.name,
+                        source: .remote,
+                        appliedAt: Date(),
+                        remoteIconID: icon.id,
+                        credit: icon.credit,
+                        localIconBookmark: nil,
+                        remoteDownloadURL: url.absoluteString,
+                        appContentModDate: IconApplier.contentModificationDate(for: target.path)
+                    )
+                    store.upsert(customization)
+                    markCustomized(appID: target.id, path: target.path.path, customized: true)
+                    iconOverrides[target.path.path] = image
+                    applied += 1
+                    _ = wasRunning
+                } catch {
+                    failed += 1
+                }
+            }
+            if targets.count == 1, let only = targets.first {
+                statusMessage = failed == 0
+                    ? "Applied \(icon.attribution) to \(only.name)."
+                    : "Could not apply icon to \(only.name)."
+            } else {
+                statusMessage = "Applied to \(applied) app\(applied == 1 ? "" : "s")\(failed > 0 ? " · \(failed) failed" : "")."
+            }
+            if failed > 0, applied == 0 {
+                presentError("Could not apply the icon. Grant Full Disk Access if needed.")
             }
             isApplying = false
+            refreshPending(triggerAutoReapply: false)
+            store.overwriteActiveProfileFromCurrent()
+            storeRevision += 1
         }
     }
 
@@ -255,7 +400,9 @@ final class AppLibraryViewModel: ObservableObject {
                     appliedAt: Date(),
                     remoteIconID: nil,
                     credit: nil,
-                    localIconBookmark: bookmark
+                    localIconBookmark: bookmark,
+                    remoteDownloadURL: nil,
+                    appContentModDate: IconApplier.contentModificationDate(for: app.path)
                 )
                 store.upsert(customization)
                 markCustomized(appID: app.id, path: app.path.path, customized: true)
@@ -263,10 +410,13 @@ final class AppLibraryViewModel: ObservableObject {
                 statusMessage = wasRunning
                     ? "Imported icon applied. Leave \(app.name) quit and check the Dock."
                     : "Imported icon applied to \(app.name). Check the Dock."
+                store.overwriteActiveProfileFromCurrent()
+                storeRevision += 1
             } catch {
                 presentError(error.localizedDescription)
             }
             isApplying = false
+            refreshPending(triggerAutoReapply: false)
         }
     }
 
@@ -282,10 +432,13 @@ final class AppLibraryViewModel: ObservableObject {
                 markCustomized(appID: app.id, path: app.path.path, customized: false)
                 iconOverrides.removeValue(forKey: app.path.path)
                 statusMessage = "Restored original icon for \(app.name)."
+                store.overwriteActiveProfileFromCurrent()
+                storeRevision += 1
             } catch {
                 presentError(error.localizedDescription)
             }
             isApplying = false
+            refreshPending(triggerAutoReapply: false)
         }
     }
 
@@ -293,7 +446,6 @@ final class AppLibraryViewModel: ObservableObject {
     private func quitIfRunning(_ app: InstalledApp) async -> Bool {
         guard let running = IconApplier.runningApp(matching: app) else { return false }
         statusMessage = "Quitting \(app.name) so the Dock can update…"
-        // Ask politely — never force-quit (that can discard unsaved work).
         running.terminate()
         for _ in 0..<30 {
             if running.isTerminated { return true }
@@ -307,48 +459,90 @@ final class AppLibraryViewModel: ObservableObject {
     func reapplyAllCustomizations() {
         Task { @MainActor in
             await Task.yield()
-            isApplying = true
-            var restored = 0
-            var failed = 0
-            for item in store.items.values {
-                do {
-                    let image: NSImage
-                    switch item.source {
-                    case .imported:
-                        guard let bookmark = item.localIconBookmark else {
-                            failed += 1
-                            continue
-                        }
-                        let url = try IconApplier.resolveBookmark(bookmark)
-                        let accessed = url.startAccessingSecurityScopedResource()
-                        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                        image = try IconApplier.loadImage(from: url)
-                    case .remote:
-                        guard hasAPIKey else {
-                            failed += 1
-                            continue
-                        }
-                        let hits = try await IconSearchService.shared.search(
-                            query: item.appName,
-                            limit: 40,
-                            apiKey: store.apiKey
-                        )
-                        let match = hits.first { $0.id == item.remoteIconID } ?? hits.first
-                        guard let match, let url = match.downloadURL else {
-                            failed += 1
-                            continue
-                        }
-                        image = try await IconApplier.downloadImage(from: url)
-                    }
-                    try IconApplier.apply(image: image, to: URL(fileURLWithPath: item.appPath))
-                    restored += 1
-                } catch {
-                    failed += 1
-                }
+            await reapply(items: Array(store.items.values), label: "Re-applied")
+        }
+    }
+
+    func reapplyPendingCustomizations() {
+        Task { @MainActor in
+            await Task.yield()
+            let pending = pendingAppPaths.compactMap { store.items[$0] }
+            guard !pending.isEmpty else {
+                statusMessage = "Nothing pending — all saved icons are still applied."
+                return
             }
-            statusMessage = "Re-applied \(restored) icon\(restored == 1 ? "" : "s")\(failed > 0 ? " · \(failed) failed" : "")."
-            isApplying = false
+            await reapply(items: pending, label: "Restored")
+        }
+    }
+
+    func reapplyCustomization(for app: InstalledApp) {
+        guard let item = store.items[app.path.path] else {
+            presentError("No saved icon for \(app.name).")
+            return
+        }
+        Task { @MainActor in
+            await Task.yield()
+            await reapply(items: [item], label: "Re-applied")
+        }
+    }
+
+    private func reapply(items: [IconCustomization], label: String) async {
+        isApplying = true
+        var restored = 0
+        var failed = 0
+        for item in items {
+            statusMessage = "\(label) \(item.appName)…"
+            do {
+                let image = try await loadImage(for: item)
+                let url = URL(fileURLWithPath: item.appPath)
+                try IconApplier.apply(image: image, to: url)
+                var updated = item
+                updated.appContentModDate = IconApplier.contentModificationDate(for: url)
+                updated.remoteDownloadURL = updated.remoteDownloadURL ?? item.remoteDownloadURL
+                store.upsert(updated)
+                iconOverrides[item.appPath] = image
+                markCustomized(appID: item.appPath, path: item.appPath, customized: true)
+                restored += 1
+            } catch {
+                failed += 1
+            }
+        }
+        statusMessage = "\(label) \(restored) icon\(restored == 1 ? "" : "s")\(failed > 0 ? " · \(failed) failed" : "")."
+        isApplying = false
+        refreshPending(triggerAutoReapply: false)
+        storeRevision += 1
+        if restored > 0 {
             refreshApps()
+        }
+    }
+
+    private func loadImage(for item: IconCustomization) async throws -> NSImage {
+        switch item.source {
+        case .imported:
+            guard let bookmark = item.localIconBookmark else {
+                throw IconApplyError.bookmarkResolveFailed
+            }
+            let url = try IconApplier.resolveBookmark(bookmark)
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            return try IconApplier.loadImage(from: url)
+        case .remote:
+            if let raw = item.remoteDownloadURL, let url = URL(string: raw) {
+                return try await IconApplier.downloadImage(from: url)
+            }
+            guard hasAPIKey else {
+                throw IconApplyError.downloadFailed
+            }
+            let hits = try await IconSearchService.shared.search(
+                query: item.appName,
+                limit: 40,
+                apiKey: store.apiKey
+            )
+            let match = hits.first { $0.id == item.remoteIconID } ?? hits.first
+            guard let match, let url = match.downloadURL else {
+                throw IconApplyError.downloadFailed
+            }
+            return try await IconApplier.downloadImage(from: url)
         }
     }
 
@@ -360,34 +554,101 @@ final class AppLibraryViewModel: ObservableObject {
             if let index = apps.firstIndex(where: { $0.id == app.id }) {
                 apps[index].isHidden = next
             }
-            if next, selectedAppID == app.id {
-                selectedAppID = filteredApps.first?.id
+            if next {
+                selectedAppIDs.remove(app.id)
+                if selectedAppIDs.isEmpty {
+                    selectedAppIDs = filteredApps.first.map { [$0.id] } ?? []
+                }
                 if let selected = selectedApp {
                     loadIcons(for: selected)
                 } else {
                     remoteIcons = []
                 }
             }
+            storeRevision += 1
         }
+    }
+
+    func toggleFavorite(for app: InstalledApp) {
+        let next = !isFavorite(app)
+        store.setFavorite(app.id, favorite: next)
+        storeRevision += 1
+        // Trigger filteredApps refresh for favorites sort/filter.
+        objectWillChange.send()
+    }
+
+    // MARK: - Profiles
+
+    func beginSaveProfile() {
+        profileNameDraft = ""
+        showSaveProfileSheet = true
+    }
+
+    func saveProfileFromDraft() {
+        let name = profileNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        _ = store.saveProfile(named: name)
+        showSaveProfileSheet = false
+        profileNameDraft = ""
+        storeRevision += 1
+        statusMessage = "Saved profile “\(name)”."
+    }
+
+    func applyProfile(_ profile: IconProfile) {
+        Task { @MainActor in
+            await Task.yield()
+            isApplying = true
+            let nextPaths = Set(profile.items.map(\.appPath))
+            let stalePaths = store.items.keys.filter { !nextPaths.contains($0) }
+            for path in stalePaths {
+                let url = URL(fileURLWithPath: path)
+                try? IconApplier.restoreDefault(for: url)
+                iconOverrides.removeValue(forKey: path)
+                markCustomized(appID: path, path: path, customized: false)
+            }
+            store.setActiveProfileID(profile.id)
+            store.replaceAllItems(profile.items)
+            storeRevision += 1
+            isApplying = false
+            await reapply(items: profile.items, label: "Applied profile")
+            statusMessage = "Switched to “\(profile.name)”."
+            refreshApps()
+        }
+    }
+
+    func deleteProfile(_ profile: IconProfile) {
+        store.deleteProfile(id: profile.id)
+        storeRevision += 1
+        statusMessage = "Deleted profile “\(profile.name)”."
     }
 
     func saveAPIKey(_ key: String) {
         store.saveAPIKey(key)
         storeRevision += 1
         if let selected = selectedApp {
-            loadIcons(for: selected)
+            loadIcons(for: selected, force: true)
+        }
+    }
+
+    func setAutoReapplyEnabled(_ enabled: Bool) {
+        store.setAutoReapplyEnabled(enabled)
+        storeRevision += 1
+        if enabled {
+            refreshPending(triggerAutoReapply: true)
         }
     }
 
     func addSearchFolder(_ url: URL) {
         store.addSearchFolder(url)
         storeRevision += 1
+        startWatcher()
         refreshApps()
     }
 
     func removeSearchFolder(_ url: URL) {
         store.removeSearchFolder(url)
         storeRevision += 1
+        startWatcher()
         refreshApps()
     }
 
@@ -401,9 +662,92 @@ final class AppLibraryViewModel: ObservableObject {
         errorMessage = nil
     }
 
+    func openMainWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        for window in NSApp.windows where window.canBecomeMain {
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+    }
+
+    // MARK: - Pending / watcher
+
+    private func startWatcher() {
+        watcher?.stop()
+        let roots = AppScanner.defaultSearchRoots + store.extraSearchFolders
+        let next = AppUpdateWatcher { [weak self] in
+            self?.refreshPending(triggerAutoReapply: true)
+        }
+        next.start(roots: roots)
+        watcher = next
+    }
+
+    private func refreshPending(triggerAutoReapply: Bool) {
+        let pending = AppUpdateWatcher.pendingAppPaths(customizations: store.items)
+        let changed = pending != pendingAppPaths
+        pendingAppPaths = pending
+        if changed {
+            objectWillChange.send()
+        }
+        guard triggerAutoReapply, store.autoReapplyEnabled, !pending.isEmpty else { return }
+        guard !isAutoReapplying, !isApplying else { return }
+        autoReapplyTask?.cancel()
+        autoReapplyTask = Task { @MainActor in
+            // Give installers a moment to finish writing the bundle.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard !Task.isCancelled else { return }
+            let stillPending = AppUpdateWatcher.pendingAppPaths(customizations: store.items)
+            guard !stillPending.isEmpty else {
+                pendingAppPaths = []
+                return
+            }
+            isAutoReapplying = true
+            let items = stillPending.compactMap { store.items[$0] }
+            await reapply(items: items, label: "Auto-restored")
+            isAutoReapplying = false
+        }
+    }
+
     private func markCustomized(appID: String, path: String, customized: Bool) {
         if let index = apps.firstIndex(where: { $0.id == appID || $0.path.path == path }) {
             apps[index].isCustomized = customized
         }
+    }
+
+    /// Dice-coefficient-ish token/character similarity for ranking and confidence badges.
+    static func nameSimilarity(_ a: String, _ b: String) -> Double {
+        let left = normalizeName(a)
+        let right = normalizeName(b)
+        if left.isEmpty || right.isEmpty { return 0 }
+        if left == right { return 1 }
+        if left.contains(right) || right.contains(left) {
+            let shorter = Double(min(left.count, right.count))
+            let longer = Double(max(left.count, right.count))
+            return max(0.72, shorter / longer)
+        }
+        let leftGrams = bigrams(left)
+        let rightGrams = bigrams(right)
+        if leftGrams.isEmpty || rightGrams.isEmpty { return 0 }
+        let overlap = leftGrams.intersection(rightGrams).count
+        return (2.0 * Double(overlap)) / Double(leftGrams.count + rightGrams.count)
+    }
+
+    private static func normalizeName(_ value: String) -> String {
+        value
+            .lowercased()
+            .replacingOccurrences(of: ".app", with: "")
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined()
+    }
+
+    private static func bigrams(_ value: String) -> Set<String> {
+        let chars = Array(value)
+        guard chars.count >= 2 else { return chars.isEmpty ? [] : [String(chars)] }
+        var grams = Set<String>()
+        for i in 0..<(chars.count - 1) {
+            grams.insert(String(chars[i...i+1]))
+        }
+        return grams
     }
 }
