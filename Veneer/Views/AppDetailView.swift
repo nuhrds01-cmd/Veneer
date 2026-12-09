@@ -60,6 +60,12 @@ struct AppDetailView: View {
                         .foregroundStyle(Theme.accentBlue)
                 }
 
+                if library.needsDockRefinish(app) {
+                    Label("On your Dock — still using the factory icon", systemImage: "dock.rectangle")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Theme.accentBlue)
+                }
+
                 HStack(spacing: 8) {
                     if library.isPending(app) {
                         Button("Re-apply Saved") {
@@ -87,6 +93,16 @@ struct AppDetailView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(!library.hasAPIKey || library.isSearchingIcons)
+
+                    if library.canUndo {
+                        Button {
+                            library.undoLastChange()
+                        } label: {
+                            Label("Undo", systemImage: "arrow.uturn.backward")
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(library.isApplying)
+                    }
                 }
                 .controlSize(.regular)
 

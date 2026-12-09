@@ -6,6 +6,7 @@ import SwiftUI
 enum AppListFilter: String, CaseIterable, Identifiable {
     case all
     case dock
+    case dockBare
     case customized
     case pending
     case favorites
@@ -17,6 +18,7 @@ enum AppListFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: return "All"
         case .dock: return "Dock"
+        case .dockBare: return "Dock bare"
         case .customized: return "Custom"
         case .pending: return "Pending"
         case .favorites: return "Favorites"
@@ -61,6 +63,7 @@ final class AppLibraryViewModel: ObservableObject {
     @Published var showErrorAlert = false
     @Published var showSaveProfileSheet = false
     @Published var profileNameDraft = ""
+    @Published var showBackupImporter = false
     /// In-memory overrides so the UI updates immediately even when NSWorkspace caches.
     @Published var iconOverrides: [String: NSImage] = [:]
     /// Bumped whenever Settings-facing store data changes so the UI refreshes.
@@ -71,6 +74,14 @@ final class AppLibraryViewModel: ObservableObject {
     @Published private(set) var replacementCounts: [String: Int] = [:]
 
     let store = CustomizationStore()
+
+    var canUndo: Bool { !store.history.isEmpty }
+    var lastHistorySummary: String? { store.history.first?.summary }
+
+    /// Dock apps that still use their factory icon.
+    var dockAppsNeedingRefinish: [InstalledApp] {
+        apps.filter { $0.isInDock && !$0.isHidden && !$0.isCustomized }
+    }
 
     private var searchTask: Task<Void, Never>?
     private var scanTask: Task<Void, Never>?
@@ -126,6 +137,11 @@ final class AppLibraryViewModel: ObservableObject {
         pendingAppPaths.contains(app.path.path)
     }
 
+    /// Dock tile that still needs a Veneer finish.
+    func needsDockRefinish(_ app: InstalledApp) -> Bool {
+        app.isInDock && !app.isHidden && !app.isCustomized
+    }
+
     func replacementCount(for app: InstalledApp) -> Int? {
         replacementCounts[app.id]
     }
@@ -142,6 +158,8 @@ final class AppLibraryViewModel: ObservableObject {
                 return !app.isHidden
             case .dock:
                 return app.isInDock && !app.isHidden
+            case .dockBare:
+                return needsDockRefinish(app)
             case .customized:
                 return app.isCustomized && !app.isHidden
             case .pending:
@@ -337,6 +355,7 @@ final class AppLibraryViewModel: ObservableObject {
             for target in targets {
                 statusMessage = "Applying to \(target.name)…"
                 do {
+                    let previous = store.items[target.path.path]
                     let wasRunning = await quitIfRunning(target)
                     let image = try await IconApplier.downloadImage(from: url)
                     try IconApplier.apply(image: image, to: target.path)
@@ -353,6 +372,13 @@ final class AppLibraryViewModel: ObservableObject {
                         appContentModDate: IconApplier.contentModificationDate(for: target.path)
                     )
                     store.upsert(customization)
+                    recordHistory(
+                        appPath: target.path.path,
+                        appName: target.name,
+                        previous: previous,
+                        next: customization,
+                        kind: .applyRemote
+                    )
                     markCustomized(appID: target.id, path: target.path.path, customized: true)
                     iconOverrides[target.path.path] = image
                     applied += 1
@@ -389,6 +415,7 @@ final class AppLibraryViewModel: ObservableObject {
                 defer {
                     if accessed { fileURL.stopAccessingSecurityScopedResource() }
                 }
+                let previous = store.items[app.path.path]
                 let image = try IconApplier.loadImage(from: fileURL)
                 try IconApplier.apply(image: image, to: app.path)
                 let bookmark = try? IconApplier.makeSecurityBookmark(for: fileURL)
@@ -405,6 +432,13 @@ final class AppLibraryViewModel: ObservableObject {
                     appContentModDate: IconApplier.contentModificationDate(for: app.path)
                 )
                 store.upsert(customization)
+                recordHistory(
+                    appPath: app.path.path,
+                    appName: app.name,
+                    previous: previous,
+                    next: customization,
+                    kind: .applyImport
+                )
                 markCustomized(appID: app.id, path: app.path.path, customized: true)
                 iconOverrides[app.path.path] = image
                 statusMessage = wasRunning
@@ -426,9 +460,17 @@ final class AppLibraryViewModel: ObservableObject {
             isApplying = true
             statusMessage = "Restoring original icon…"
             do {
+                let previous = store.items[app.path.path]
                 _ = await quitIfRunning(app)
                 try IconApplier.restoreDefault(for: app.path)
                 store.remove(appPath: app.path.path)
+                recordHistory(
+                    appPath: app.path.path,
+                    appName: app.name,
+                    previous: previous,
+                    next: nil,
+                    kind: .restore
+                )
                 markCustomized(appID: app.id, path: app.path.path, customized: false)
                 iconOverrides.removeValue(forKey: app.path.path)
                 statusMessage = "Restored original icon for \(app.name)."
@@ -670,6 +712,194 @@ final class AppLibraryViewModel: ObservableObject {
         }
     }
 
+    // MARK: - Undo
+
+    func clearUndoHistory() {
+        store.clearHistory()
+        storeRevision += 1
+        statusMessage = "Cleared undo history."
+    }
+
+    func undoLastChange() {
+        guard let entry = store.popHistory() else {
+            statusMessage = "Nothing to undo."
+            storeRevision += 1
+            return
+        }
+        Task { @MainActor in
+            await Task.yield()
+            isApplying = true
+            statusMessage = "Undoing \(entry.appName)…"
+            let url = URL(fileURLWithPath: entry.appPath)
+            do {
+                if let previous = entry.previous {
+                    let image = try await loadImage(for: previous)
+                    try IconApplier.apply(image: image, to: url)
+                    store.upsert(previous)
+                    iconOverrides[entry.appPath] = image
+                    markCustomized(appID: entry.appPath, path: entry.appPath, customized: true)
+                } else {
+                    try IconApplier.restoreDefault(for: url)
+                    store.remove(appPath: entry.appPath)
+                    iconOverrides.removeValue(forKey: entry.appPath)
+                    markCustomized(appID: entry.appPath, path: entry.appPath, customized: false)
+                }
+                // Push reverse so Undo is itself undoable (acts as redo).
+                store.pushHistory(
+                    IconHistoryEntry(
+                        appPath: entry.appPath,
+                        appName: entry.appName,
+                        previous: entry.next,
+                        next: entry.previous,
+                        kind: .undo
+                    )
+                )
+                statusMessage = "Undid: \(entry.summary)."
+                store.overwriteActiveProfileFromCurrent()
+                storeRevision += 1
+            } catch {
+                // Put the entry back if undo failed.
+                store.pushHistory(entry)
+                presentError(error.localizedDescription)
+            }
+            isApplying = false
+            refreshPending(triggerAutoReapply: false)
+        }
+    }
+
+    // MARK: - Backup
+
+    func exportBackup() {
+        Task { @MainActor in
+            await Task.yield()
+            do {
+                let zip = try BackupService.exportZip(
+                    items: Array(store.items.values),
+                    profiles: store.profiles,
+                    favorites: store.favoriteAppIDs,
+                    hidden: store.hiddenAppIDs,
+                    iconOverrides: iconOverrides
+                )
+                let panel = NSSavePanel()
+                panel.allowedContentTypes = [.zip]
+                panel.canCreateDirectories = true
+                panel.nameFieldStringValue = zip.lastPathComponent
+                panel.title = "Export Veneer Backup"
+                let response = panel.runModal()
+                guard response == .OK, let dest = panel.url else {
+                    try? FileManager.default.removeItem(at: zip)
+                    return
+                }
+                if FileManager.default.fileExists(atPath: dest.path) {
+                    try FileManager.default.removeItem(at: dest)
+                }
+                try FileManager.default.copyItem(at: zip, to: dest)
+                try? FileManager.default.removeItem(at: zip)
+                statusMessage = "Exported backup to \(dest.lastPathComponent)."
+            } catch {
+                presentError(error.localizedDescription)
+            }
+        }
+    }
+
+    func importBackup(from zipURL: URL) {
+        Task { @MainActor in
+            await Task.yield()
+            isApplying = true
+            statusMessage = "Importing backup…"
+            do {
+                let accessed = zipURL.startAccessingSecurityScopedResource()
+                defer { if accessed { zipURL.stopAccessingSecurityScopedResource() } }
+                let (snapshot, iconsDir) = try BackupService.importZip(from: zipURL)
+                let durableIcons = try Self.durableIconsDirectory()
+
+                store.replaceFavorites(Set(snapshot.favorites))
+                store.replaceHidden(Set(snapshot.hidden))
+                store.replaceProfiles(snapshot.profiles)
+
+                var prepared: [IconCustomization] = []
+                for item in snapshot.customizations {
+                    var next = item
+                    if let file = BackupService.iconFile(for: item, in: iconsDir) {
+                        let dest = durableIcons.appendingPathComponent(file.lastPathComponent)
+                        if FileManager.default.fileExists(atPath: dest.path) {
+                            try? FileManager.default.removeItem(at: dest)
+                        }
+                        try? FileManager.default.copyItem(at: file, to: dest)
+                        let bookmark = try? IconApplier.makeSecurityBookmark(for: dest)
+                        if bookmark != nil || item.source == .imported {
+                            next = IconCustomization(
+                                appPath: item.appPath,
+                                bundleIdentifier: item.bundleIdentifier,
+                                appName: item.appName,
+                                source: bookmark != nil ? .imported : item.source,
+                                appliedAt: item.appliedAt,
+                                remoteIconID: item.remoteIconID,
+                                credit: item.credit,
+                                localIconBookmark: bookmark ?? item.localIconBookmark,
+                                remoteDownloadURL: item.remoteDownloadURL,
+                                appContentModDate: item.appContentModDate
+                            )
+                        }
+                    }
+                    prepared.append(next)
+                }
+
+                store.replaceAllItems(prepared)
+                storeRevision += 1
+                await reapply(items: prepared, label: "Imported")
+                statusMessage = "Imported \(prepared.count) icon\(prepared.count == 1 ? "" : "s") from backup."
+                refreshApps()
+            } catch {
+                presentError(error.localizedDescription)
+            }
+            isApplying = false
+        }
+    }
+
+    // MARK: - Dock sync
+
+    /// Focus the Dock apps that still need a custom finish and multi-select them for batch apply.
+    func refinishDock() {
+        let bare = dockAppsNeedingRefinish
+        filter = bare.isEmpty ? .dock : .dockBare
+        sortMode = .name
+        if bare.isEmpty {
+            let dock = apps.filter { $0.isInDock && !$0.isHidden }
+            selectedAppIDs = Set(dock.map(\.id))
+            statusMessage = dock.isEmpty
+                ? "No Dock apps found."
+                : "Dock already refinished (\(dock.count) customized). Re-apply from Profiles if you want a new look."
+            storeRevision += 1
+            return
+        }
+        selectedAppIDs = Set(bare.map(\.id))
+        statusMessage = "\(bare.count) Dock app\(bare.count == 1 ? "" : "s") need a finish — pick an icon to apply to the selection."
+        if let first = bare.first {
+            loadIcons(for: first, force: true)
+        }
+        storeRevision += 1
+    }
+
+    private func recordHistory(
+        appPath: String,
+        appName: String,
+        previous: IconCustomization?,
+        next: IconCustomization?,
+        kind: IconHistoryEntry.Kind
+    ) {
+        store.pushHistory(
+            IconHistoryEntry(
+                appPath: appPath,
+                appName: appName,
+                previous: previous,
+                next: next,
+                kind: kind
+            )
+        )
+        storeRevision += 1
+    }
+
     // MARK: - Pending / watcher
 
     private func startWatcher() {
@@ -712,6 +942,14 @@ final class AppLibraryViewModel: ObservableObject {
         if let index = apps.firstIndex(where: { $0.id == appID || $0.path.path == path }) {
             apps[index].isCustomized = customized
         }
+    }
+
+    private static func durableIconsDirectory() throws -> URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let dir = base.appendingPathComponent("Veneer/ImportedIcons", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
     }
 
     /// Dice-coefficient-ish token/character similarity for ranking and confidence badges.

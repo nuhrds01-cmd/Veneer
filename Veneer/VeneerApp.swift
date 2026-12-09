@@ -23,6 +23,17 @@ struct VeneerApp: App {
                 }
                 .keyboardShortcut("r", modifiers: [.command])
 
+                Button("Undo Last Icon Change") {
+                    library.undoLastChange()
+                }
+                .keyboardShortcut("z", modifiers: [.command])
+                .disabled(!library.canUndo || library.isApplying)
+
+                Button("Refinish Dock") {
+                    library.refinishDock()
+                }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+
                 Button("Re-apply All Icons") {
                     library.reapplyAllCustomizations()
                 }
@@ -34,6 +45,17 @@ struct VeneerApp: App {
                         library.reapplyPendingCustomizations()
                     }
                     .disabled(library.isApplying)
+                }
+
+                Divider()
+
+                Button("Export Backup…") {
+                    library.exportBackup()
+                }
+                .disabled(library.store.items.isEmpty && library.store.profiles.isEmpty)
+
+                Button("Import Backup…") {
+                    library.showBackupImporter = true
                 }
             }
         }
@@ -52,7 +74,7 @@ struct VeneerApp: App {
         Settings {
             SettingsView()
                 .environmentObject(library)
-                .frame(width: 520, height: 520)
+                .frame(width: 520, height: 640)
         }
     }
 }
@@ -79,6 +101,20 @@ struct MenuBarQuickMenu: View {
                 library.reapplyAllCustomizations()
             }
             .disabled(library.store.items.isEmpty || library.isApplying)
+
+            Button("Undo Last Change") {
+                library.undoLastChange()
+            }
+            .disabled(!library.canUndo || library.isApplying)
+
+            Button(
+                library.dockAppsNeedingRefinish.isEmpty
+                    ? "Show Dock"
+                    : "Refinish Dock (\(library.dockAppsNeedingRefinish.count))"
+            ) {
+                library.refinishDock()
+                library.openMainWindow()
+            }
 
             if let last = library.lastSelectedApp ?? library.selectedApp {
                 Divider()
