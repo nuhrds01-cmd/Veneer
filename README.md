@@ -1,52 +1,51 @@
+<div align="center">
+
+<img src="assets/icon.png" alt="Veneer App Icon" width="128" height="128" />
+
 # Veneer
 
-<p align="center">
-  <img src="docs/veneer-icon.png" width="140" alt="Veneer" />
-</p>
+**Find, change, and replace app icons on macOS.**
 
-<p align="center">
-  <strong>Find, change, and replace app icons on macOS</strong>
-</p>
+A new finish for your Mac — browse what’s installed, pick a better icon, and apply it in one click.
 
-<p align="center">
-  A new finish for your Mac — browse what’s installed, pick a better icon,<br />
-  and apply it in one click.
-</p>
+![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-000000?style=flat-square&logo=apple&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/SwiftUI-Native-1D63ED?style=flat-square&logo=swift&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-silver?style=flat-square)
 
-<p align="center">
-  <img src="docs/veneer-promo-screenshot.jpg" width="920" alt="Veneer browsing replacement icons" />
-</p>
+<br />
 
-Sometimes Dock icons feel stuck in another era. Sometimes you just want a look that matches your taste. Veneer scans your Mac, searches thousands of community replacements from [macosicons.com](https://macosicons.com/), and shows them all in one place — so you can go from “that” to “this” in a few clicks.
+<img src="assets/screenshot.png" alt="Veneer browsing replacement icons" width="820" />
+
+</div>
+
+---
+
+Sometimes Dock icons feel stuck in another era. Sometimes you just want a look that matches your taste. **Veneer** scans your Mac, searches thousands of community replacements from [macosicons.com](https://macosicons.com), and shows them all in one place — so you can go from *“that”* to *“this”* in a few clicks.
 
 Native SwiftUI for macOS 14+.
 
----
-
 ## Why Veneer?
 
-macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts every installed app and thousands of alternatives side by side so you can refinish your Dock without Get Info drag-and-drop gymnastics.
+macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts every installed app and thousands of alternatives side by side so you can refinish your Dock without Finder *Get Info* drag-and-drop gymnastics.
 
-| | |
-| --- | --- |
-| **Explore** | Thousands of alternatives for hundreds of Mac apps via macosicons.com |
-| **Find** | Search everything installed; filter to Dock, customized, or hidden |
-| **Apply** | One click — Finder custom icon + Dock refresh |
-| **Import** | Drop in your own `.icns` / `.png` and manage them with the rest |
-| **Restore** | Original icons back whenever you change your mind |
-| **Re-apply** | Push saved picks again after an app updates |
-
----
+| Feature | What it does |
+| :--- | :--- |
+| **Explore** | Browse thousands of alternatives for hundreds of Mac apps via `macosicons.com` |
+| **Find** | Search everything installed; filter by Dock, customized, or hidden apps |
+| **Apply** | One-click swap — sets the Finder custom icon and refreshes the Dock |
+| **Import** | Drop in your own `.icns` or `.png` files and manage them alongside web picks |
+| **Restore** | Revert back to original factory icons whenever you change your mind |
+| **Re-apply** | Push saved picks again in one click after an app updates |
 
 ## Download
 
-[**Veneer-1.0.dmg**](https://github.com/nuhrds01-cmd/Veneer/releases/download/v1.0.0/Veneer-1.0.dmg) · [All releases](https://github.com/nuhrds01-cmd/Veneer/releases)
+* **[Veneer-1.0.dmg](https://github.com/nuhrds01-cmd/Veneer/releases/latest/download/Veneer-1.0.dmg)** · [All releases](https://github.com/nuhrds01-cmd/Veneer/releases)
 
-Open the DMG and drag **Veneer** into Applications. This build isn’t notarized — if Gatekeeper blocks it, right-click → **Open**. Then grant **Full Disk Access** and add your [macOSicons API key](https://macosicons.com/developers) in Settings.
+Open the DMG and drag **Veneer** into `/Applications`.
 
----
+> **Note:** This build isn’t notarized — if Gatekeeper blocks it on first launch, right-click **Veneer.app** and select **Open**. Afterward, grant **Full Disk Access** and add your free [macosicons.com API key](https://macosicons.com/developers) in **Settings**.
 
-## Quick start
+## Build from Source
 
 ```bash
 git clone https://github.com/nuhrds01-cmd/Veneer.git
@@ -54,44 +53,29 @@ cd Veneer
 open Veneer.xcodeproj
 ```
 
-1. Scheme **Veneer** → **My Mac** → ▶ Run  
-2. **Veneer → Settings…** (`⌘,`) → paste a free [macOSicons API key](https://macosicons.com/developers)  
-3. Pick an app → click a replacement  
+1. Select the **Veneer** scheme → **My Mac** → **▶ Run** (`⌘R`).
+2. Open **Veneer → Settings…** (`⌘,`) and paste a free [macosicons.com API key](https://macosicons.com/developers).
+3. Grant **Full Disk Access** to Veneer in **System Settings → Privacy & Security → Full Disk Access** so it can write custom icons under `/Applications`.
+4. Pick an app and click a replacement.
 
-**Permissions:** grant **Full Disk Access** to Veneer (System Settings → Privacy & Security) so it can write icons under `/Applications`.
+## Built for Modern macOS
 
----
+Veneer is a native Mac app tuned for dark mode — featuring midnight charcoal, brushed silver, and glass-blue accents designed to sit naturally on modern macOS while behaving like a fast, lightweight system utility.
 
-## Built for modern macOS
+* **Compatibility:** Requires macOS 14 Sonoma or newer. Runs natively on both Apple Silicon and Intel Macs.
 
-Veneer is a native Mac app — midnight charcoal, brushed silver, and glass-blue accents tuned for dark mode on Tahoe / Golden Gate–era macOS, while still behaving like a normal system utility.
+## How It Works
 
-Requires **macOS 14 Sonoma** or newer. Works on Apple Silicon and Intel.
-
----
-
-## How it works
-
-Veneer uses the same mechanism as Finder’s Get Info icon swap:
+Veneer uses the same native Cocoa mechanism as Finder’s *Get Info* icon swap:
 
 ```swift
 NSWorkspace.shared.setIcon(image, forFile: appPath, options: [])
 ```
 
-App updates often clear custom icons — use **Re-apply All** in the toolbar afterward. Quit Chromium/Electron apps so the Dock can show the new tile.
+* **After App Updates:** Updates frequently overwrite custom `.icns` resources. Use **Re-apply All** in the toolbar to restore your saved icons in bulk.
+* **Electron / Chromium Apps:** Fully quit Chromium- or Electron-based apps (`⌘Q`) so the Dock reloads and displays the updated tile.
 
----
+## License & Attribution
 
-## Ship a download
-
-Veneer is **unsandboxed** (it must write other apps’ icons), so it isn’t Mac App Store material. Ship a **Developer ID–signed, notarized** DMG — see [DISTRIBUTION.md](./DISTRIBUTION.md).
-
-For personal use, build in Xcode and drag `Veneer.app` into `/Applications`.
-
----
-
-## License & attribution
-
-MIT for the app code.
-
-Icons from macosicons.com remain property of their creators. Keep attribution, don’t resell the library, and follow the [macOSicons API terms](https://macosicons.com/developers).
+* **App Code:** Licensed under the [MIT License](LICENSE).
+* **Community Icons:** Icons fetched from [macosicons.com](https://macosicons.com) remain the property of their respective creators. Please keep attribution intact, do not resell the icon library, and adhere to the [macosicons.com API terms](https://macosicons.com/developers).
