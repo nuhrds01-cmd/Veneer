@@ -17,8 +17,8 @@ enum DockReader {
             }
 
             if let fileData = tileData["file-data"] as? [String: Any] {
-                if let urlString = fileData["_CFURLString"] as? String,
-                   let url = URL(string: urlString) {
+                if let urlString = fileData["_CFURLString"] as? String {
+                    let url = URL(string: urlString) ?? URL(fileURLWithPath: urlString)
                     paths.insert(url.standardizedFileURL.path)
                 }
             }

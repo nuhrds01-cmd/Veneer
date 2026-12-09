@@ -74,12 +74,15 @@ enum IconApplier {
 
     static func resolveBookmark(_ data: Data) throws -> URL {
         var isStale = false
-        return try URL(
+        let url = try URL(
             resolvingBookmarkData: data,
             options: [.withSecurityScope],
             relativeTo: nil,
             bookmarkDataIsStale: &isStale
         )
+        // Stale bookmarks still resolve for this session; caller re-saves on import.
+        _ = isStale
+        return url
     }
 
     static func openFullDiskAccessSettings() {

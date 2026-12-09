@@ -57,7 +57,7 @@ actor IconSearchService {
         }
         guard (200..<300).contains(http.statusCode) else {
             let text = String(data: data, encoding: .utf8) ?? ""
-            throw IconSearchError.http(http.statusCode, text.prefix(200).description)
+            throw IconSearchError.http(http.statusCode, String(text.prefix(200)))
         }
 
         do {

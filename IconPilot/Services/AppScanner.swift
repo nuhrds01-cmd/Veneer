@@ -76,12 +76,16 @@ enum AppScanner {
         let bundleID = bundle?.bundleIdentifier
         let version = bundle?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let path = url.standardizedFileURL.path
-        let id = bundleID ?? path
+        // Path is always unique — bundle IDs can collide across /Applications copies.
+        let id = path
 
         let inDock: Bool = {
             if let bundleID, dockBundleIDs.contains(bundleID) { return true }
             return dockPaths.contains(path)
         }()
+
+        let hidden = hiddenIDs.contains(path)
+            || (bundleID.map { hiddenIDs.contains($0) } ?? false)
 
         return InstalledApp(
             id: id,
@@ -91,7 +95,7 @@ enum AppScanner {
             version: version,
             isInDock: inDock,
             isCustomized: customizations[path] != nil,
-            isHidden: hiddenIDs.contains(id)
+            isHidden: hidden
         )
     }
 }

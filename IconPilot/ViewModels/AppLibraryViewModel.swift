@@ -43,7 +43,9 @@ final class AppLibraryViewModel: ObservableObject {
     let store = CustomizationStore()
 
     private var searchTask: Task<Void, Never>?
+    private var scanTask: Task<Void, Never>?
     private var iconSearchGeneration = 0
+    private var lastIconQueryAppID: String?
     private var didInitialScan = false
 
     var selectedApp: InstalledApp? {
@@ -93,8 +95,9 @@ final class AppLibraryViewModel: ObservableObject {
     }
 
     func refreshApps() {
+        scanTask?.cancel()
         // Defer publishes off the current view-update turn.
-        Task { @MainActor in
+        scanTask = Task { @MainActor in
             await Task.yield()
             isScanning = true
 
@@ -113,18 +116,23 @@ final class AppLibraryViewModel: ObservableObject {
                 )
             }.value
 
+            guard !Task.isCancelled else { return }
+
             await Task.yield()
             apps = scanned
             isScanning = false
 
+            let previousID = selectedAppID
             if selectedAppID == nil {
                 selectedAppID = scanned.first(where: { !$0.isHidden })?.id
             } else if let id = selectedAppID, !scanned.contains(where: { $0.id == id }) {
                 selectedAppID = scanned.first(where: { !$0.isHidden })?.id
             }
 
-            if let selected = selectedApp {
-                loadIcons(for: selected)
+            // Only load here when selection did not change (onChange would miss it).
+            // When selection changes, AppListSidebar.onChange loads icons.
+            if selectedAppID == previousID, let selected = selectedApp {
+                loadIcons(for: selected, force: true)
             }
         }
     }
@@ -137,16 +145,22 @@ final class AppLibraryViewModel: ObservableObject {
             if let id, let app = apps.first(where: { $0.id == id }) {
                 loadIcons(for: app)
             } else {
+                lastIconQueryAppID = nil
                 remoteIcons = []
                 isSearchingIcons = false
             }
         }
     }
 
-    func loadIcons(for app: InstalledApp) {
+    func loadIcons(for app: InstalledApp, force: Bool = false) {
+        if !force, lastIconQueryAppID == app.id, isSearchingIcons || !remoteIcons.isEmpty {
+            return
+        }
+
         searchTask?.cancel()
         iconSearchGeneration += 1
         let generation = iconSearchGeneration
+        lastIconQueryAppID = app.id
         let query = app.name
         let key = store.apiKey
         let keyed = !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -279,16 +293,15 @@ final class AppLibraryViewModel: ObservableObject {
     private func quitIfRunning(_ app: InstalledApp) async -> Bool {
         guard let running = IconApplier.runningApp(matching: app) else { return false }
         statusMessage = "Quitting \(app.name) so the Dock can update…"
+        // Ask politely — never force-quit (that can discard unsaved work).
         running.terminate()
-        for _ in 0..<20 {
-            if running.isTerminated { break }
+        for _ in 0..<30 {
+            if running.isTerminated { return true }
             try? await Task.sleep(nanoseconds: 100_000_000)
         }
-        if !running.isTerminated {
-            running.forceTerminate()
-            try? await Task.sleep(nanoseconds: 200_000_000)
-        }
-        return true
+        if running.isTerminated { return true }
+        statusMessage = "\(app.name) is still open. Quit it manually if the Dock icon does not update."
+        return false
     }
 
     func reapplyAllCustomizations() {

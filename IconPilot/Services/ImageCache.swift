@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 @MainActor
-final class ImageCache: ObservableObject {
+final class ImageCache {
     static let shared = ImageCache()
 
     private var memory: [URL: NSImage] = [:]
@@ -18,7 +18,10 @@ final class ImageCache: ObservableObject {
 
         let task = Task<NSImage?, Never> {
             do {
-                let (data, _) = try await URLSession.shared.data(from: url)
+                let (data, response) = try await URLSession.shared.data(from: url)
+                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                    return nil
+                }
                 return NSImage(data: data)
             } catch {
                 return nil
@@ -35,5 +38,7 @@ final class ImageCache: ObservableObject {
 
     func clear() {
         memory.removeAll()
+        inflight.values.forEach { $0.cancel() }
+        inflight.removeAll()
     }
 }

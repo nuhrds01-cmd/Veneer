@@ -64,7 +64,8 @@ struct RemoteIconHit: Codable {
 
     func asRemoteIcon() -> RemoteIcon {
         let resolvedName = appName ?? name ?? "Icon"
-        let resolvedID = id ?? objectID ?? "\(resolvedName)-\(icnsUrl ?? lowResPngUrl ?? UUID().uuidString)"
+        // Stable fallback — avoid UUID so ForEach identity stays consistent across reloads.
+        let resolvedID = id ?? objectID ?? "\(resolvedName)|\(icnsUrl ?? lowResPngUrl ?? iOSUrl ?? iosUrl ?? resolvedName)"
         return RemoteIcon(
             id: resolvedID,
             appName: resolvedName,
