@@ -1,0 +1,43 @@
+name: Publish Veneer DMG
+on:
+  push:
+    branches:
+      - main
+      - cursor/veneer-dmg-release-e5db
+    paths:
+      - "dist/dmg-b64/**"
+      - ".github/workflows/publish-dmg.yml"
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild DMG from base64 parts
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cat dist/dmg-b64/Veneer-1.0.dmg.b64.part-* | base64 -d > dist/Veneer-1.0.dmg
+          file dist/Veneer-1.0.dmg
+          ls -lh dist/Veneer-1.0.dmg
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Veneer 1.0.0
+          body: |
+            Download **Veneer-1.0.dmg**, open it, and drag **Veneer** into Applications.
+
+            Notes:
+            - Requires macOS 14+
+            - Grant **Full Disk Access** so icons can be written
+            - Add your own free key from [macosicons.com/developers](https://macosicons.com/developers)
+            - This build is not notarized; if Gatekeeper blocks it, right-click the app → **Open**
+          files: |
+            dist/Veneer-1.0.dmg
+          fail_on_unmatched_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
