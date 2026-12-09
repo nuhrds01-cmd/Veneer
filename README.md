@@ -45,6 +45,23 @@ Open the DMG and drag **Veneer** into `/Applications`.
 
 > **Note:** This build isn’t notarized — if Gatekeeper blocks it on first launch, right-click **Veneer.app** and select **Open**. Afterward, grant **Full Disk Access** and add your free [macosicons.com API key](https://macosicons.com/developers) in **Settings**.
 
+## FAQ
+
+**Why does Veneer need Full Disk Access?**  
+macOS blocks unsigned writes to other apps under `/Applications`. Full Disk Access lets Veneer set Finder custom icons the same way *Get Info* does.
+
+**Do I need a macosicons.com API key?**  
+Yes, to search community replacements. Keys are free — create one at [macosicons.com/developers](https://macosicons.com/developers), paste it in **Settings**, and it stays on your Mac (never baked into the app).
+
+**My custom icon disappeared after an app update**  
+Updates often clear custom icons. Select the app and re-apply, or use **Re-apply All** in the toolbar.
+
+**I applied an icon but the Dock still shows the old one**  
+Fully quit the app with `⌘Q` (especially Chromium/Electron apps), then look again. You can also try **Re-apply**.
+
+**Gatekeeper says the developer can’t be verified**  
+This DMG isn’t notarized yet. Right-click **Veneer.app** → **Open** → **Open**. After the first allow, it launches normally.
+
 ## Build from Source
 
 ```bash
