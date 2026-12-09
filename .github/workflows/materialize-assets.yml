@@ -5,6 +5,7 @@ on:
       - cursor/veneer-rebrand-e5db
       - cursor/macos-dark-ui-readme-e5db
       - cursor/veneer-readme-assets-e5db
+      - cursor/veneer-social-preview-e5db
       - main
     paths:
       - "Veneer/Assets.xcassets/AppIcon.appiconset/*.b64"
@@ -47,6 +48,9 @@ jobs:
           fi
           if [ -f assets/screenshot.png.b64 ]; then
             base64 -d assets/screenshot.png.b64 > assets/screenshot.png
+          fi
+          if [ -f assets/social-preview.png.b64 ]; then
+            base64 -d assets/social-preview.png.b64 > assets/social-preview.png
           fi
       - name: Commit materialized assets
         run: |
