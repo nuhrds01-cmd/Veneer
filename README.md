@@ -10,6 +10,7 @@ A new finish for your Mac — browse what’s installed, pick a better icon, and
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-000000?style=flat-square&logo=apple&logoColor=white)
 ![SwiftUI](https://img.shields.io/badge/SwiftUI-Native-1D63ED?style=flat-square&logo=swift&logoColor=white)
+![Version](https://img.shields.io/badge/version-1.1.0-1D63ED?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/License-MIT-silver?style=flat-square)
 
 <br />
@@ -31,7 +32,7 @@ macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts 
 | Feature | What it does |
 | :--- | :--- |
 | **Explore** | Browse thousands of alternatives for hundreds of Mac apps via `macosicons.com` |
-| **Find** | Search everything installed; filter by Dock, customized, pending, favorites, or hidden |
+| **Find** | Search everything installed; filter by Dock, Dock bare, customized, pending, favorites, or hidden |
 | **Apply** | One-click swap — sets the Finder custom icon and refreshes the Dock |
 | **Batch** | ⌘-click multiple apps and apply one replacement to the whole set |
 | **Profiles** | Save a Dock finish (Work / Dark / Minimal) and switch it back later |
@@ -46,11 +47,23 @@ macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts 
 
 ## Download
 
-* **[Veneer-1.0.dmg](https://github.com/nuhrds01-cmd/Veneer/releases/latest/download/Veneer-1.0.dmg)** · [All releases](https://github.com/nuhrds01-cmd/Veneer/releases)
+* **[Veneer-1.1.dmg](https://github.com/nuhrds01-cmd/Veneer/releases/latest/download/Veneer-1.1.dmg)** · [All releases](https://github.com/nuhrds01-cmd/Veneer/releases)
 
 Open the DMG and drag **Veneer** into `/Applications`.
 
 > **Note:** This build isn’t notarized — if Gatekeeper blocks it on first launch, right-click **Veneer.app** and select **Open**. Afterward, grant **Full Disk Access** and add your free [macosicons.com API key](https://macosicons.com/developers) in **Settings**.
+
+## What’s new in 1.1
+
+Watch & auto re-apply · Profiles · Batch apply · Favorites & match confidence · Menu bar · Backup/export · Undo (`⌘Z`) · Refinish Dock
+
+Full notes: [docs/release-notes-v1.1.0.md](docs/release-notes-v1.1.0.md)
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/main/assets/promo-dock.png" alt="Veneer refinishing the Dock" width="820" />
+<br /><br />
+<img src="https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/main/assets/promo-menubar.png" alt="Veneer menu bar quick actions" width="820" />
+</div>
 
 ## FAQ
 
@@ -96,7 +109,7 @@ Veneer uses the same native Cocoa mechanism as Finder’s *Get Info* icon swap:
 NSWorkspace.shared.setIcon(image, forFile: appPath, options: [])
 ```
 
-* **After App Updates:** Updates frequently overwrite custom `.icns` resources. Use **Re-apply All** in the toolbar to restore your saved icons in bulk.
+* **After App Updates:** Updates frequently overwrite custom icons. Leave **Auto re-apply** on, or use **Apply Pending** / **Re-apply All**.
 * **Electron / Chromium Apps:** Fully quit Chromium- or Electron-based apps (`⌘Q`) so the Dock reloads and displays the updated tile.
 
 ## License & Attribution

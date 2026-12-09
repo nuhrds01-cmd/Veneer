@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - main
+      - cursor/veneer-v1.1-features-e5db
       - cursor/veneer-faq-release-notes-e5db
     paths:
       - "docs/release-notes-v1.0.0.md"
+      - "docs/release-notes-v1.1.0.md"
       - ".github/workflows/update-release-notes.yml"
   workflow_dispatch:
 jobs:
@@ -15,12 +17,20 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Edit v1.0.0 release body
+      - name: Edit release bodies
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release edit v1.0.0 \
-            --repo nuhrds01-cmd/Veneer \
-            --title "Veneer 1.0.0" \
-            --notes-file docs/release-notes-v1.0.0.md
+          if gh release view v1.1.0 --repo nuhrds01-cmd/Veneer >/dev/null 2>&1; then
+            gh release edit v1.1.0 \
+              --repo nuhrds01-cmd/Veneer \
+              --title "Veneer 1.1.0" \
+              --notes-file docs/release-notes-v1.1.0.md
+          fi
+          if gh release view v1.0.0 --repo nuhrds01-cmd/Veneer >/dev/null 2>&1; then
+            gh release edit v1.0.0 \
+              --repo nuhrds01-cmd/Veneer \
+              --title "Veneer 1.0.0" \
+              --notes-file docs/release-notes-v1.0.0.md
+          fi
