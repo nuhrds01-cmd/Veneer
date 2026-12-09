@@ -51,9 +51,8 @@ enum BackupService {
         let iconsDir = root.appendingPathComponent("icons", isDirectory: true)
         try fm.createDirectory(at: iconsDir, withIntermediateDirectories: true)
 
-        var packaged = items
-        for index in packaged.indices {
-            let item = packaged[index]
+        let packaged = items
+        for item in packaged {
             let baseName = safeFileName(for: item)
             if item.source == .imported, let bookmark = item.localIconBookmark {
                 if let url = try? IconApplier.resolveBookmark(bookmark) {
