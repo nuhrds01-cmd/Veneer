@@ -1,6 +1,6 @@
-# Shipping IconPilot as a downloadable Mac app
+# Shipping Veneer as a downloadable Mac app
 
-IconPilot is **not sandboxed** (it must write Finder icons on other apps), so it **cannot** ship on the Mac App Store. Ship it as a **direct download** (DMG/ZIP) signed with a **Developer ID** certificate and **notarized** by Apple — the same path Replacicon uses.
+Veneer is **not sandboxed** (it must write Finder icons on other apps), so it **cannot** ship on the Mac App Store. Ship it as a **direct download** (DMG/ZIP) signed with a **Developer ID** certificate and **notarized** by Apple — the same path Replacicon uses.
 
 ## What you need
 
@@ -13,7 +13,7 @@ IconPilot is **not sandboxed** (it must write Finder icons on other apps), so it
 1. Open [developer.apple.com/account](https://developer.apple.com/account) → **Certificates, Identifiers & Profiles**
 2. Create a **Developer ID Application** certificate (Account Holder role required)
 3. In Xcode → **Settings → Accounts**, add your Apple ID and download certificates
-4. Select the **IconPilot** target → **Signing & Capabilities**
+4. Select the **Veneer** target → **Signing & Capabilities**
    - Team: your developer team
    - Signing Certificate: **Developer ID Application** (for Release archives)
    - Hardened Runtime: **ON** (already enabled in the project)
@@ -22,24 +22,24 @@ IconPilot is **not sandboxed** (it must write Finder icons on other apps), so it
 
 ### In Xcode (easiest)
 
-1. Scheme **IconPilot** → destination **Any Mac** (or My Mac)
+1. Scheme **Veneer** → destination **Any Mac** (or My Mac)
 2. **Product → Archive**
 3. Organizer → select the archive → **Distribute App**
 4. Choose **Direct Distribution** (Developer ID + notarize)
-5. Follow the prompts until you get a notarized `IconPilot.app`
+5. Follow the prompts until you get a notarized `Veneer.app`
 
 ### Package a DMG
 
 ```bash
-# Put the exported app somewhere, e.g. ~/Desktop/IconPilotDist/IconPilot.app
-mkdir -p ~/Desktop/IconPilotDist
-# (copy the notarized IconPilot.app into that folder)
+# Put the exported app somewhere, e.g. ~/Desktop/VeneerDist/Veneer.app
+mkdir -p ~/Desktop/VeneerDist
+# (copy the notarized Veneer.app into that folder)
 
 hdiutil create \
-  -volname "IconPilot" \
-  -srcfolder ~/Desktop/IconPilotDist \
+  -volname "Veneer" \
+  -srcfolder ~/Desktop/VeneerDist \
   -ov -format UDZO \
-  ~/Desktop/IconPilot-1.0.dmg
+  ~/Desktop/Veneer-1.0.dmg
 ```
 
 Optional: notarize the DMG too (recommended for Gatekeeper friendliness):
@@ -51,11 +51,11 @@ xcrun notarytool store-credentials "AC_PASSWORD" \
   --team-id "YOURTEAMID" \
   --password "app-specific-password"
 
-xcrun notarytool submit ~/Desktop/IconPilot-1.0.dmg \
+xcrun notarytool submit ~/Desktop/Veneer-1.0.dmg \
   --keychain-profile "AC_PASSWORD" \
   --wait
 
-xcrun stapler staple ~/Desktop/IconPilot-1.0.dmg
+xcrun stapler staple ~/Desktop/Veneer-1.0.dmg
 ```
 
 ## Host the download
@@ -68,7 +68,7 @@ Good options:
 | **Origin / your site** | Attach the DMG next to the repo |
 | **Gumroad / Lemon Squeezy** | If you want to charge (Replacicon-style) |
 
-Users download the DMG → open it → drag **IconPilot** to **Applications**.
+Users download the DMG → open it → drag **Veneer** to **Applications**.
 
 ## First-run notes for users
 
@@ -85,8 +85,8 @@ On a Mac that didn’t build the app:
 
 ```bash
 # Simulate a downloaded file
-xattr -w com.apple.quarantine "0081;00000000;Safari;..." ~/Downloads/IconPilot-1.0.dmg
-open ~/Downloads/IconPilot-1.0.dmg
+xattr -w com.apple.quarantine "0081;00000000;Safari;..." ~/Downloads/Veneer-1.0.dmg
+open ~/Downloads/Veneer-1.0.dmg
 ```
 
 Or download the DMG through a browser, then open it. It should launch without “unidentified developer” blocks once notarized.
@@ -100,4 +100,4 @@ Before each release, bump in Xcode target **General**:
 
 ## Why not the Mac App Store?
 
-App Store apps are sandboxed. Sandboxing blocks writing custom Finder icons onto arbitrary apps in `/Applications`, which is IconPilot’s core feature.
+App Store apps are sandboxed. Sandboxing blocks writing custom Finder icons onto arbitrary apps in `/Applications`, which is Veneer’s core feature.

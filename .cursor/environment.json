@@ -1,4 +1,4 @@
 {
-  "install": "[ ! -d '/agent/repos/IconPilot' ] || cd '/agent/repos/IconPilot' || exit $?\necho \"IconPilot ready at $(pwd)\"\nls -la IconPilot.xcodeproj",
+  "install": "[ ! -d '/agent/repos/IconPilot' ] || cd '/agent/repos/IconPilot' || exit $?\necho \"Veneer (IconPilot repo) ready at $(pwd)\"\nls -la Veneer.xcodeproj",
   "start": ""
 }

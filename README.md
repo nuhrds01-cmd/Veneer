@@ -1,77 +1,111 @@
-# IconPilot
+# Veneer
 
-Native macOS app for finding and replacing application icons — inspired by [Replacicon](https://replacicon.app/).
+<p align="center">
+  <img src="docs/veneer-icon.png" width="128" alt="Veneer" />
+</p>
 
-IconPilot scans the apps on your Mac, searches [macosicons.com](https://macosicons.com/) for alternate icons, and applies your pick with one click. You can also import your own `.icns` / `.png` files and restore originals anytime.
+<p align="center">
+  <strong>A new finish for your Mac.</strong><br />
+  Browse installed apps, find better icons, and apply them in one click.
+</p>
+
+<p align="center">
+  <img src="docs/veneer-promo-screenshot.jpg" width="900" alt="Veneer app screenshot" />
+</p>
+
+Native SwiftUI for macOS 14+. Inspired by [Replacicon](https://replacicon.app/), powered by [macosicons.com](https://macosicons.com/).
+
+---
+
+## What Veneer does
+
+Your Dock should feel intentional. Veneer scans what’s installed, searches thousands of community replacements, and writes a custom Finder icon so the Dock, Launchpad, and Get Info all match.
+
+| | |
+| --- | --- |
+| **Scan** | `/Applications`, `~/Applications`, `/System/Applications`, plus folders you add |
+| **Filter** | All apps, Dock only, customized, or hidden |
+| **Search** | macosicons.com with your own API key |
+| **Apply** | One click — Finder custom icon + Dock refresh |
+| **Import** | Your own `.icns` / `.png` |
+| **Restore** | Back to the original anytime |
+| **Re-apply** | Push saved picks again after app updates |
+
+---
+
+## Quick start
+
+```bash
+git clone https://github.com/nuhrds01-cmd/IconPilot.git
+cd IconPilot
+open Veneer.xcodeproj
+```
+
+1. Scheme **Veneer** → **My Mac** → ▶ Run  
+2. **Veneer → Settings…** (`⌘,`) → paste a free [macOSicons API key](https://macosicons.com/developers)  
+3. Pick an app → click a replacement icon  
+
+**Permissions:** grant **Full Disk Access** to Veneer (System Settings → Privacy & Security) so it can write icons under `/Applications`.
+
+---
+
+## Look & feel
+
+Veneer’s UI follows the mark: midnight charcoal, brushed silver hairlines, and royal glass-blue accents — built for macOS dark mode (Tahoe / Golden Gate era) with standard materials so it still feels at home next to system apps.
+
+---
 
 ## Requirements
 
-- macOS 14 Sonoma or later
-- Xcode 15+ (to build)
-- A free [macOSicons API key](https://macosicons.com/developers)
+- macOS 14 Sonoma or newer  
+- Xcode 15+ to build  
+- Free [macosicons.com](https://macosicons.com/developers) API key (use your own — don’t ship a shared key)
 
-## Features
+---
 
-- **App scanner** — `/Applications`, `~/Applications`, `/System/Applications`, plus optional extra folders
-- **Dock filter** — focus on apps pinned in your Dock
-- **Icon search** — query macosicons.com for community replacements (with creator attribution)
-- **One-click apply** — uses `NSWorkspace.setIcon` (same approach as Finder Get Info)
-- **Import** — drop in your own icon files
-- **Restore** — clear a custom icon and return to the app’s original
-- **Re-apply all** — push saved customizations back after app updates
-- **Hide apps** — declutter the sidebar for apps you don’t care about
-
-## Open & run
-
-```bash
-open IconPilot.xcodeproj
-```
-
-In Xcode: select the **IconPilot** scheme → **My Mac** → Run (`⌘R`).
-
-On first launch:
-
-1. Open **IconPilot → Settings…** (`⌘,`)
-2. Paste your macosicons.com API key and save
-3. Pick an app in the sidebar and click a replacement icon
-
-If applying an icon fails, grant **Full Disk Access** to IconPilot in  
-**System Settings → Privacy & Security**.
-
-## How icon replacement works
-
-macOS stores a custom icon as Finder metadata on the `.app` bundle. IconPilot calls:
+## How it works
 
 ```swift
 NSWorkspace.shared.setIcon(image, forFile: appPath, options: [])
 ```
 
-Passing `nil` restores the default. App updates often wipe that metadata, so use **Re-apply All** (toolbar) after updates. A future release can add a background watcher like Replacicon’s helper.
+That’s the same path as Finder’s Get Info icon swap. App updates often clear custom icons — use **Re-apply All** afterward. Quit Chromium/Electron apps so the Dock can show the new tile.
+
+---
 
 ## Project layout
 
 ```
-IconPilot/
-├── IconPilot.xcodeproj
+IconPilot/                   # GitHub repo name (legacy)
+├── Veneer.xcodeproj
 ├── README.md
-└── IconPilot/
-    ├── IconPilotApp.swift
+├── DISTRIBUTION.md
+├── docs/
+│   ├── veneer-icon.png
+│   └── veneer-promo-screenshot.jpg
+└── Veneer/
+    ├── VeneerApp.swift
+    ├── Theme.swift
     ├── Models/
     ├── Services/
     ├── ViewModels/
     ├── Views/
     ├── Assets.xcassets
-    └── IconPilot.entitlements
+    └── Veneer.entitlements
 ```
 
-## Ship a downloadable app
+---
 
-IconPilot can’t go on the Mac App Store (it must stay unsandboxed). Ship a **Developer ID–signed, notarized DMG** for direct download.
+## Ship a download
 
-See **[DISTRIBUTION.md](./DISTRIBUTION.md)** for the full checklist (Apple Developer account → Archive → notarize → DMG → host).
+Veneer is **unsandboxed** (required to write other apps’ icons), so it isn’t Mac App Store material. Ship a **Developer ID–signed, notarized** DMG — see [DISTRIBUTION.md](./DISTRIBUTION.md).
 
-Per [macOSicons API terms](https://macosicons.com/developers): keep creator attribution, don’t embed a shared API key in a public binary (each user should use their own key), and don’t resell the icon library.
+For personal use, build in Xcode and drag `Veneer.app` into `/Applications`.
 
-## License
+---
 
-MIT
+## License & attribution
+
+MIT for the app code.
+
+Icons from macosicons.com remain property of their creators. Keep attribution, don’t resell the library, and follow the [macOSicons API terms](https://macosicons.com/developers).
