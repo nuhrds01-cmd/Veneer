@@ -1,0 +1,4 @@
+{
+  "install": "[ ! -d '/agent/repos/IconPilot' ] || cd '/agent/repos/IconPilot' || exit $?\necho \"IconPilot ready at $(pwd)\"\nls -la IconPilot.xcodeproj",
+  "start": ""
+}
