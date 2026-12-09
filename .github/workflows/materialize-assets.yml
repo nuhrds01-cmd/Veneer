@@ -4,10 +4,12 @@ on:
     branches:
       - cursor/veneer-rebrand-e5db
       - cursor/macos-dark-ui-readme-e5db
+      - cursor/veneer-readme-assets-e5db
       - main
     paths:
       - "Veneer/Assets.xcassets/AppIcon.appiconset/*.b64"
       - "docs/*.b64"
+      - "assets/*.b64"
       - ".github/workflows/materialize-assets.yml"
   workflow_dispatch:
 jobs:
@@ -19,11 +21,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Decode AppIcon sizes from 1024 master
+      - name: Decode AppIcon and promo assets
         run: |
           set -e
           ICONSET=Veneer/Assets.xcassets/AppIcon.appiconset
-          mkdir -p docs
+          mkdir -p docs assets
           if [ -f "$ICONSET/AppIcon-1024.b64" ]; then
             base64 -d "$ICONSET/AppIcon-1024.b64" > "$ICONSET/AppIcon-1024.png"
             sudo apt-get update -qq
@@ -40,15 +42,21 @@ jobs:
           if [ -f docs/veneer-promo-screenshot.jpg.b64 ]; then
             base64 -d docs/veneer-promo-screenshot.jpg.b64 > docs/veneer-promo-screenshot.jpg
           fi
+          if [ -f assets/icon.png.b64 ]; then
+            base64 -d assets/icon.png.b64 > assets/icon.png
+          fi
+          if [ -f assets/screenshot.png.b64 ]; then
+            base64 -d assets/screenshot.png.b64 > assets/screenshot.png
+          fi
       - name: Commit materialized assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A Veneer/Assets.xcassets/AppIcon.appiconset docs || true
+          git add -A Veneer/Assets.xcassets/AppIcon.appiconset docs assets || true
           if git diff --staged --quiet; then
             echo "No changes"
             exit 0
           fi
-          git commit -m "Materialize Veneer AppIcon and promo screenshot"
+          git commit -m "Materialize Veneer AppIcon and promo assets"
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push
