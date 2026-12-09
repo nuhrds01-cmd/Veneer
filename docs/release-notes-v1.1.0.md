@@ -7,6 +7,9 @@
 3. **Batch apply** — ⌘-click several apps in the sidebar, then apply one replacement to all of them. **Apply Pending** restores every cleared icon in one pass.
 4. **Better discovery** — Sort by favorites, pending, or known replacement counts; pin favorites; see name-match confidence on gallery tiles.
 5. **Menu bar** — Status item with pending count, re-apply actions, last app, and profile switching.
+6. **Backup / export** — Zip customizations, profiles, favorites, and local icon files for Mac migrations (toolbar **Backup** or Settings).
+7. **Undo history** — Step back through recent applies and restores with **Undo** / `⌘Z`.
+8. **Smart Dock sync** — Bare Dock apps are highlighted; **Refinish Dock** selects them for batch finishing.
 
 ## Notes
 

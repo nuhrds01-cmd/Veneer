@@ -37,6 +37,9 @@ macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts 
 | **Profiles** | Save a Dock finish (Work / Dark / Minimal) and switch it back later |
 | **Watch** | Detect cleared icons after app updates and auto re-apply (optional) |
 | **Menu bar** | Quick re-apply, pending count, and jump back to the last app |
+| **Backup** | Export/import a zip of customizations, profiles, and local icons |
+| **Undo** | Step back through recent applies and restores (`⌘Z`) |
+| **Dock sync** | Highlight bare Dock tiles and refinish them in one pass |
 | **Import** | Drop in your own `.icns` or `.png` files and manage them alongside web picks |
 | **Restore** | Revert back to original factory icons whenever you change your mind |
 | **Re-apply** | Push saved picks again in one click after an app updates |

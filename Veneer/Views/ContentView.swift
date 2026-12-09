@@ -38,6 +38,28 @@ struct ContentView: View {
                     .help("Restore saved icons cleared by app updates")
                 }
 
+                Button {
+                    library.refinishDock()
+                } label: {
+                    Label(
+                        library.dockAppsNeedingRefinish.isEmpty
+                            ? "Dock"
+                            : "Refinish Dock (\(library.dockAppsNeedingRefinish.count))",
+                        systemImage: "dock.rectangle"
+                    )
+                }
+                .disabled(library.isApplying)
+                .help("Select Dock apps that still need a custom finish")
+
+                Button {
+                    library.undoLastChange()
+                } label: {
+                    Label("Undo", systemImage: "arrow.uturn.backward")
+                }
+                .disabled(!library.canUndo || library.isApplying)
+                .help(library.lastHistorySummary ?? "Undo last icon change")
+                .keyboardShortcut("z", modifiers: [.command])
+
                 Menu {
                     ForEach(AppSortMode.allCases) { mode in
                         Button {
@@ -76,6 +98,19 @@ struct ContentView: View {
                 .help("Save or switch Dock icon profiles")
                 .id(library.storeRevision)
 
+                Menu {
+                    Button("Export Backup…") {
+                        library.exportBackup()
+                    }
+                    .disabled(library.store.items.isEmpty && library.store.profiles.isEmpty)
+                    Button("Import Backup…") {
+                        library.showBackupImporter = true
+                    }
+                } label: {
+                    Label("Backup", systemImage: "externaldrive")
+                }
+                .help("Export or import a Veneer backup zip")
+
                 Button {
                     library.refreshApps()
                 } label: {
@@ -111,6 +146,20 @@ struct ContentView: View {
             case .success(let urls):
                 if let url = urls.first {
                     library.applyImportedIcon(fileURL: url, to: app)
+                }
+            case .failure(let error):
+                library.presentError(error.localizedDescription)
+            }
+        }
+        .fileImporter(
+            isPresented: $library.showBackupImporter,
+            allowedContentTypes: [.zip],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first {
+                    library.importBackup(from: url)
                 }
             case .failure(let error):
                 library.presentError(error.localizedDescription)
@@ -226,6 +275,11 @@ struct AppListSidebar: View {
                     if library.pendingCount > 0 {
                         Text("·")
                         Text("\(library.pendingCount) pending")
+                            .foregroundStyle(Theme.accentBlue)
+                    }
+                    if !library.dockAppsNeedingRefinish.isEmpty {
+                        Text("·")
+                        Text("\(library.dockAppsNeedingRefinish.count) Dock bare")
                             .foregroundStyle(Theme.accentBlue)
                     }
                     if library.selectedAppIDs.count > 1 {

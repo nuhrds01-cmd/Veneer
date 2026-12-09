@@ -48,6 +48,60 @@ struct SettingsView: View {
             .id(library.storeRevision)
 
             Section {
+                Button("Export Backup…") {
+                    library.exportBackup()
+                }
+                .disabled(library.store.items.isEmpty && library.store.profiles.isEmpty)
+                Button("Import Backup…") {
+                    library.showBackupImporter = true
+                }
+                Text("Zip includes customizations, profiles, favorites, and local icon files for migrating to another Mac.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Backup")
+            }
+
+            Section {
+                if let summary = library.lastHistorySummary {
+                    Text(summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Apply or restore an icon to build undo history.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Button("Undo Last Change") {
+                    library.undoLastChange()
+                }
+                .disabled(!library.canUndo || library.isApplying)
+                Button("Clear History", role: .destructive) {
+                    library.clearUndoHistory()
+                }
+                .disabled(!library.canUndo)
+            } header: {
+                Text("Undo")
+            }
+            .id("history-\(library.storeRevision)")
+
+            Section {
+                let bare = library.dockAppsNeedingRefinish.count
+                Text(bare == 0
+                      ? "Every Dock app already has a Veneer finish (or the Dock is empty)."
+                      : "\(bare) Dock app\(bare == 1 ? "" : "s") still use factory icons.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button(bare == 0 ? "Show Dock Apps" : "Refinish Dock…") {
+                    library.refinishDock()
+                    library.openMainWindow()
+                }
+            } header: {
+                Text("Dock sync")
+            }
+            .id("dock-\(library.storeRevision)")
+
+            Section {
                 ForEach(library.store.profiles) { profile in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
