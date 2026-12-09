@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" alt="Veneer App Icon" width="128" height="128" />
+<img src="https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/main/assets/icon.png" alt="Veneer App Icon" width="128" height="128" />
 
 # Veneer
 
@@ -14,7 +14,7 @@ A new finish for your Mac — browse what’s installed, pick a better icon, and
 
 <br />
 
-<img src="assets/screenshot.png" alt="Veneer browsing replacement icons" width="820" />
+<img src="https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/main/assets/screenshot.png" alt="Veneer browsing replacement icons" width="820" />
 
 </div>
 
