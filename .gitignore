@@ -29,3 +29,10 @@ playground.xcworkspace
 # CocoaPods / Carthage (unused, but ignore if added)
 Pods/
 Carthage/Build/
+
+# Cursor / Cloud Agent (not needed for the product)
+.cursor/
+
+# Agent transport shards (binaries live in GitHub Releases / real PNG assets)
+*.b64
+dist/dmg-b64/

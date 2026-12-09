@@ -3,8 +3,6 @@ on:
   push:
     branches:
       - main
-      - cursor/veneer-v1.1-features-e5db
-      - cursor/veneer-faq-release-notes-e5db
     paths:
       - "docs/release-notes-v1.0.0.md"
       - "docs/release-notes-v1.1.0.md"
