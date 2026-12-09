@@ -38,6 +38,14 @@ macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts 
 
 ---
 
+## Download
+
+[**Veneer-1.0.dmg**](https://github.com/nuhrds01-cmd/Veneer/releases/download/v1.0.0/Veneer-1.0.dmg) · [All releases](https://github.com/nuhrds01-cmd/Veneer/releases)
+
+Open the DMG and drag **Veneer** into Applications. This build isn’t notarized — if Gatekeeper blocks it, right-click → **Open**. Then grant **Full Disk Access** and add your [macOSicons API key](https://macosicons.com/developers) in Settings.
+
+---
+
 ## Quick start
 
 ```bash
