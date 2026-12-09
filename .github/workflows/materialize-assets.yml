@@ -6,6 +6,7 @@ on:
       - cursor/macos-dark-ui-readme-e5db
       - cursor/veneer-readme-assets-e5db
       - cursor/veneer-social-preview-e5db
+      - cursor/veneer-v1.1-features-e5db
       - main
     paths:
       - "Veneer/Assets.xcassets/AppIcon.appiconset/*.b64"
@@ -48,6 +49,12 @@ jobs:
           fi
           if [ -f assets/screenshot.png.b64 ]; then
             base64 -d assets/screenshot.png.b64 > assets/screenshot.png
+          fi
+          if [ -f assets/promo-dock.png.b64 ]; then
+            base64 -d assets/promo-dock.png.b64 > assets/promo-dock.png
+          fi
+          if [ -f assets/promo-menubar.png.b64 ]; then
+            base64 -d assets/promo-menubar.png.b64 > assets/promo-menubar.png
           fi
           if [ -f assets/social-preview.png.b64 ]; then
             base64 -d assets/social-preview.png.b64 > assets/social-preview.png
