@@ -1,6 +1,6 @@
 # Shipping Veneer as a downloadable Mac app
 
-Veneer is **not sandboxed** (it must write Finder icons on other apps), so it **cannot** ship on the Mac App Store. Ship it as a **direct download** (DMG/ZIP) signed with a **Developer ID** certificate and **notarized** by Apple — the same path Replacicon uses.
+Veneer is **not sandboxed** (it must write Finder icons on other apps), so it **cannot** ship on the Mac App Store. Ship it as a **direct download** (DMG/ZIP) signed with a **Developer ID** certificate and **notarized** by Apple.
 
 ## What you need
 
@@ -66,7 +66,7 @@ Good options:
 |------|--------|
 | **GitHub Releases** | Free, versioned, easy |
 | **Origin / your site** | Attach the DMG next to the repo |
-| **Gumroad / Lemon Squeezy** | If you want to charge (Replacicon-style) |
+| **Gumroad / Lemon Squeezy** | If you want to charge for downloads |
 
 Users download the DMG → open it → drag **Veneer** to **Applications**.
 

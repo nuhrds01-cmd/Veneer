@@ -19,7 +19,7 @@
 
 Sometimes Dock icons feel stuck in another era. Sometimes you just want a look that matches your taste. Veneer scans your Mac, searches thousands of community replacements from [macosicons.com](https://macosicons.com/), and shows them all in one place — so you can go from “that” to “this” in a few clicks.
 
-Native SwiftUI for macOS 14+. Inspired by [Replacicon](https://replacicon.app/).
+Native SwiftUI for macOS 14+.
 
 ---
 
@@ -41,8 +41,8 @@ macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts 
 ## Quick start
 
 ```bash
-git clone https://github.com/nuhrds01-cmd/IconPilot.git
-cd IconPilot
+git clone https://github.com/nuhrds01-cmd/Veneer.git
+cd Veneer
 open Veneer.xcodeproj
 ```
 
