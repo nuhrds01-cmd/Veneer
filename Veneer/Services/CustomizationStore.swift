@@ -13,6 +13,8 @@ final class CustomizationStore {
     private(set) var extraSearchFolders: [URL] = []
     private(set) var autoReapplyEnabled: Bool = true
     private(set) var lastSelectedAppID: String?
+    /// Newest entries first. Capped so UserDefaults stays small.
+    private(set) var history: [IconHistoryEntry] = []
 
     private let defaults = UserDefaults.standard
     private let customizationsKey = "veneer.customizations"
@@ -24,6 +26,8 @@ final class CustomizationStore {
     private let foldersKey = "veneer.extraFolders"
     private let autoReapplyKey = "veneer.autoReapplyEnabled"
     private let lastSelectedKey = "veneer.lastSelectedAppID"
+    private let historyKey = "veneer.iconHistory"
+    private let maxHistoryCount = 40
 
     init() {
         // Prefer Veneer keys; fall back to legacy IconPilot keys once.
@@ -55,6 +59,10 @@ final class CustomizationStore {
             autoReapplyEnabled = defaults.bool(forKey: autoReapplyKey)
         }
         lastSelectedAppID = defaults.string(forKey: lastSelectedKey)
+        if let data = defaults.data(forKey: historyKey),
+           let decoded = try? JSONDecoder().decode([IconHistoryEntry].self, from: data) {
+            history = decoded
+        }
     }
 
     func saveAPIKey(_ key: String) {
@@ -160,6 +168,42 @@ final class CustomizationStore {
         defaults.set(id, forKey: activeProfileKey)
     }
 
+    func pushHistory(_ entry: IconHistoryEntry) {
+        history.insert(entry, at: 0)
+        if history.count > maxHistoryCount {
+            history = Array(history.prefix(maxHistoryCount))
+        }
+        persistHistory()
+    }
+
+    @discardableResult
+    func popHistory() -> IconHistoryEntry? {
+        guard !history.isEmpty else { return nil }
+        let entry = history.removeFirst()
+        persistHistory()
+        return entry
+    }
+
+    func clearHistory() {
+        history = []
+        persistHistory()
+    }
+
+    func replaceFavorites(_ ids: Set<String>) {
+        favoriteAppIDs = ids
+        defaults.set(Array(favoriteAppIDs), forKey: favoritesKey)
+    }
+
+    func replaceHidden(_ ids: Set<String>) {
+        hiddenAppIDs = ids
+        defaults.set(Array(hiddenAppIDs), forKey: hiddenKey)
+    }
+
+    func replaceProfiles(_ next: [IconProfile]) {
+        profiles = next.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        persistProfiles()
+    }
+
     private func persistCustomizations() {
         let list = Array(items.values)
         if let data = try? JSONEncoder().encode(list) {
@@ -174,6 +218,12 @@ final class CustomizationStore {
     private func persistProfiles() {
         if let data = try? JSONEncoder().encode(profiles) {
             defaults.set(data, forKey: profilesKey)
+        }
+    }
+
+    private func persistHistory() {
+        if let data = try? JSONEncoder().encode(history) {
+            defaults.set(data, forKey: historyKey)
         }
     }
 }
