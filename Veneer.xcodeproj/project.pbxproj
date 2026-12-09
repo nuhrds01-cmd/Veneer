@@ -13,8 +13,10 @@
 		506BCDB1B4B842DD97C555C6 /* RemoteIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */; };
 		BEEA173AC959405CA81FF1A9 /* IconCustomization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5462C844BD5946E4A14AC3E7 /* IconCustomization.swift */; };
 		1F3C27D5A0FA49DFB860AD8469CC13AE /* IconProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF02E775637B4D84B5515D6BE3F01AB8 /* IconProfile.swift */; };
+		473E67CAB8364C03BF17622C3F250A7B /* IconHistoryEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A4CA00E82734B3EAED842BB5162C0C0 /* IconHistoryEntry.swift */; };
 		ABEAA9D92F814423AAF82E3A /* AppScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32635E53452349CD9CF6C156 /* AppScanner.swift */; };
 		22644F84F36241828CE4DE1851884436 /* AppUpdateWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0488982F25546F8A6412BABA3F52086 /* AppUpdateWatcher.swift */; };
+		D0496712E3904986B516D2DB020ABC38 /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57514ED73D4949F4BB8ED5DB8FFD6A5E /* BackupService.swift */; };
 		D5EB20196C7649E1A1C3BF7A /* DockReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1950D254EC6A43F096148171 /* DockReader.swift */; };
 		A83579AE6BF4408CBAEA6B60 /* IconSearchService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B84BAF501DD454AAF7B2F71 /* IconSearchService.swift */; };
 		5771B2884B4C45719621AFD9 /* IconApplier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6CA76E40DE4FEF8EE1F8A6 /* IconApplier.swift */; };
@@ -36,8 +38,10 @@
 		99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteIcon.swift; sourceTree = "<group>"; };
 		5462C844BD5946E4A14AC3E7 /* IconCustomization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconCustomization.swift; sourceTree = "<group>"; };
 		AF02E775637B4D84B5515D6BE3F01AB8 /* IconProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconProfile.swift; sourceTree = "<group>"; };
+		2A4CA00E82734B3EAED842BB5162C0C0 /* IconHistoryEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconHistoryEntry.swift; sourceTree = "<group>"; };
 		32635E53452349CD9CF6C156 /* AppScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppScanner.swift; sourceTree = "<group>"; };
 		C0488982F25546F8A6412BABA3F52086 /* AppUpdateWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateWatcher.swift; sourceTree = "<group>"; };
+		57514ED73D4949F4BB8ED5DB8FFD6A5E /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
 		1950D254EC6A43F096148171 /* DockReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockReader.swift; sourceTree = "<group>"; };
 		3B84BAF501DD454AAF7B2F71 /* IconSearchService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconSearchService.swift; sourceTree = "<group>"; };
 		4F6CA76E40DE4FEF8EE1F8A6 /* IconApplier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconApplier.swift; sourceTree = "<group>"; };
@@ -101,6 +105,7 @@
 				99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */,
 				5462C844BD5946E4A14AC3E7 /* IconCustomization.swift */,
 				AF02E775637B4D84B5515D6BE3F01AB8 /* IconProfile.swift */,
+				2A4CA00E82734B3EAED842BB5162C0C0 /* IconHistoryEntry.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -114,6 +119,7 @@
 				4F6CA76E40DE4FEF8EE1F8A6 /* IconApplier.swift */,
 				EBA1BA07C59A49C9B45BDEC7 /* CustomizationStore.swift */,
 				C0488982F25546F8A6412BABA3F52086 /* AppUpdateWatcher.swift */,
+				57514ED73D4949F4BB8ED5DB8FFD6A5E /* BackupService.swift */,
 				0F918A993E0D490EB1280B8E /* ImageCache.swift */,
 			);
 			path = Services;
@@ -213,12 +219,14 @@
 				506BCDB1B4B842DD97C555C6 /* RemoteIcon.swift in Sources */,
 				BEEA173AC959405CA81FF1A9 /* IconCustomization.swift in Sources */,
 				1F3C27D5A0FA49DFB860AD8469CC13AE /* IconProfile.swift in Sources */,
+				473E67CAB8364C03BF17622C3F250A7B /* IconHistoryEntry.swift in Sources */,
 				ABEAA9D92F814423AAF82E3A /* AppScanner.swift in Sources */,
 				D5EB20196C7649E1A1C3BF7A /* DockReader.swift in Sources */,
 				A83579AE6BF4408CBAEA6B60 /* IconSearchService.swift in Sources */,
 				5771B2884B4C45719621AFD9 /* IconApplier.swift in Sources */,
 				F7F2C41DF06B4E6C8B3B7C65 /* CustomizationStore.swift in Sources */,
 				22644F84F36241828CE4DE1851884436 /* AppUpdateWatcher.swift in Sources */,
+				D0496712E3904986B516D2DB020ABC38 /* BackupService.swift in Sources */,
 				F525B0A6F7044CC1B876838C /* ImageCache.swift in Sources */,
 				21163ACD3425413FBC3F9C40 /* AppLibraryViewModel.swift in Sources */,
 				BBA85D9281E64BB79A1D4D4A /* ContentView.swift in Sources */,
@@ -353,7 +361,7 @@
 				CODE_SIGN_ENTITLEMENTS = Veneer/Veneer.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Veneer;
@@ -381,7 +389,7 @@
 				CODE_SIGN_ENTITLEMENTS = Veneer/Veneer.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Veneer;
