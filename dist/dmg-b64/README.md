@@ -1,7 +1,10 @@
 # Veneer disk image source
 
-`Veneer-1.0.dmg.b64.part-*` are base64 shards of the macOS installer DMG.
+Base64 shards of the macOS installer DMGs:
 
-The **Publish Veneer DMG** GitHub Action concatenates and decodes them, then attaches `Veneer-1.0.dmg` to the [v1.0.0 release](https://github.com/nuhrds01-cmd/Veneer/releases/tag/v1.0.0).
+- `Veneer-1.1.dmg.b64.part-*` → **v1.1.0** (current)
+- `Veneer-1.0.dmg.b64.part-*` → **v1.0.0** (kept for rebuild)
+
+The **Publish Veneer DMG** GitHub Action concatenates the 1.1 parts, decodes them, and attaches `Veneer-1.1.dmg` to the [v1.1.0 release](https://github.com/nuhrds01-cmd/Veneer/releases/tag/v1.1.0).
 
 Download the app from **Releases**, not from this folder.

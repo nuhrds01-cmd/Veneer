@@ -65,24 +65,43 @@ enum IconApplier {
     }
 
     static func makeSecurityBookmark(for fileURL: URL) throws -> Data {
-        try fileURL.bookmarkData(
-            options: [.withSecurityScope],
-            includingResourceValuesForKeys: nil,
-            relativeTo: nil
-        )
+        do {
+            return try fileURL.bookmarkData(
+                options: [.withSecurityScope],
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            )
+        } catch {
+            // App Support / own-folder files often don't need a security-scoped bookmark.
+            return try fileURL.bookmarkData(
+                options: [],
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            )
+        }
     }
 
     static func resolveBookmark(_ data: Data) throws -> URL {
         var isStale = false
-        let url = try URL(
-            resolvingBookmarkData: data,
-            options: [.withSecurityScope],
-            relativeTo: nil,
-            bookmarkDataIsStale: &isStale
-        )
-        // Stale bookmarks still resolve for this session; caller re-saves on import.
-        _ = isStale
-        return url
+        do {
+            let url = try URL(
+                resolvingBookmarkData: data,
+                options: [.withSecurityScope],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            )
+            _ = isStale
+            return url
+        } catch {
+            let url = try URL(
+                resolvingBookmarkData: data,
+                options: [],
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
+            )
+            _ = isStale
+            return url
+        }
     }
 
     static func openFullDiskAccessSettings() {
@@ -95,6 +114,14 @@ enum IconApplier {
                 return
             }
         }
+    }
+
+    /// Modification date of Contents/Info.plist (or the .app) for update detection.
+    static func contentModificationDate(for appURL: URL) -> Date? {
+        let info = appURL.appendingPathComponent("Contents/Info.plist")
+        let target = FileManager.default.fileExists(atPath: info.path) ? info : appURL
+        return try? FileManager.default
+            .attributesOfItem(atPath: target.path)[.modificationDate] as? Date
     }
 
     static func runningApp(matching app: InstalledApp) -> NSRunningApplication? {
@@ -147,7 +174,7 @@ enum IconApplier {
     }
 
     /// Finder stores a custom icon as a hidden `Icon\r` file inside the .app.
-    private static func hasCustomIconMarker(at appURL: URL) -> Bool {
+    static func hasCustomIconMarker(at appURL: URL) -> Bool {
         let marker = appURL.appendingPathComponent("Icon\r")
         if FileManager.default.fileExists(atPath: marker.path) {
             return true
