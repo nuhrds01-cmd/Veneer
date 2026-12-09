@@ -1,0 +1,41 @@
+name: Cleanup stale branches
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/cleanup-branches.yml"
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Delete cursor/* branches and self-remove
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mapfile -t branches < <(gh api "repos/nuhrds01-cmd/Veneer/branches?per_page=100" --paginate -q '.[].name' | grep '^cursor/' || true)
+          if [ ${#branches[@]} -eq 0 ]; then
+            echo "No cursor/* branches"
+          else
+            for b in "${branches[@]}"; do
+              echo "Deleting branch: $b"
+              gh api -X DELETE "repos/nuhrds01-cmd/Veneer/git/refs/heads/${b}"
+            done
+          fi
+          rm -f .github/workflows/cleanup-branches.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Workflow already removed"
+            exit 0
+          fi
+          git commit -m "Remove branch-cleanup workflow after deleting stale branches"
+          git push origin HEAD:main
