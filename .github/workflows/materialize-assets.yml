@@ -17,27 +17,28 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Decode AppIcon sizes from 1024 master
         run: |
           set -e
           ICONSET=Veneer/Assets.xcassets/AppIcon.appiconset
+          mkdir -p docs
           if [ -f "$ICONSET/AppIcon-1024.b64" ]; then
             base64 -d "$ICONSET/AppIcon-1024.b64" > "$ICONSET/AppIcon-1024.png"
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg
-            ffmpeg -y -i "$ICONSET/AppIcon-1024.png" -vf scale=16:16:flags=lanczos "$ICONSET/icon_16x16.png"
-            ffmpeg -y -i "$ICONSET/AppIcon-1024.png" -vf scale=32:32:flags=lanczos "$ICONSET/icon_32x32.png"
-            ffmpeg -y -i "$ICONSET/AppIcon-1024.png" -vf scale=64:64:flags=lanczos "$ICONSET/icon_32x32_2x.png"
-            ffmpeg -y -i "$ICONSET/AppIcon-1024.png" -vf scale=128:128:flags=lanczos "$ICONSET/icon_128x128.png"
-            ffmpeg -y -i "$ICONSET/AppIcon-1024.png" -vf scale=256:256:flags=lanczos "$ICONSET/icon_256x256.png"
-            ffmpeg -y -i "$ICONSET/AppIcon-1024.png" -vf scale=512:512:flags=lanczos "$ICONSET/icon_512x512.png"
+            for spec in "16:icon_16x16.png" "32:icon_32x32.png" "64:icon_32x32_2x.png" "128:icon_128x128.png" "256:icon_256x256.png" "512:icon_512x512.png"; do
+              px="${spec%%:*}"
+              name="${spec##*:}"
+              ffmpeg -y -i "$ICONSET/AppIcon-1024.png" -vf "scale=${px}:${px}:flags=lanczos" -frames:v 1 -update 1 "$ICONSET/$name"
+            done
             cp "$ICONSET/icon_256x256.png" docs/veneer-icon.png
+          elif [ -f "$ICONSET/icon_32x32_2x.b64" ]; then
+            base64 -d "$ICONSET/icon_32x32_2x.b64" > "$ICONSET/icon_32x32_2x.png"
           fi
           if [ -f docs/veneer-promo-screenshot.jpg.b64 ]; then
             base64 -d docs/veneer-promo-screenshot.jpg.b64 > docs/veneer-promo-screenshot.jpg
-          fi
-          if [ -f "$ICONSET/icon_32x32_2x.b64" ] && [ ! -f "$ICONSET/icon_32x32_2x.png" ]; then
-            base64 -d "$ICONSET/icon_32x32_2x.b64" > "$ICONSET/icon_32x32_2x.png"
           fi
       - name: Commit materialized assets
         run: |
@@ -46,7 +47,8 @@ jobs:
           git add -A Veneer/Assets.xcassets/AppIcon.appiconset docs || true
           if git diff --staged --quiet; then
             echo "No changes"
-          else
-            git commit -m "Materialize Veneer AppIcon and promo screenshot"
-            git push
+            exit 0
           fi
+          git commit -m "Materialize Veneer AppIcon and promo screenshot"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push
