@@ -5,35 +5,44 @@ struct AppRowView: View {
     let app: InstalledApp
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(nsImage: library.displayIcon(for: app, size: 36))
+        HStack(spacing: 12) {
+            Image(nsImage: library.displayIcon(for: app, size: Theme.sidebarIconSize))
                 .resizable()
-                .frame(width: 36, height: 36)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .interpolation(.high)
+                .frame(width: Theme.sidebarIconSize, height: Theme.sidebarIconSize)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .shadow(color: .black.opacity(0.22), radius: 3, y: 1)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(app.name)
-                    .font(.body.weight(.medium))
+                    .font(.body.weight(.semibold))
                     .lineLimit(1)
+
                 HStack(spacing: 6) {
                     if app.isInDock {
-                        Label("Dock", systemImage: "dock.rectangle")
-                            .labelStyle(.titleAndIcon)
+                        Image(systemName: "dock.rectangle")
+                        Text("Dock")
                     }
                     if app.isCustomized {
-                        Label("Custom", systemImage: "sparkles")
-                            .labelStyle(.titleAndIcon)
+                        if app.isInDock {
+                            Text("·")
+                        }
+                        Image(systemName: "sparkles")
+                        Text("Custom")
                     }
-                    if !app.displayVersion.isEmpty {
+                    if !app.isInDock && !app.isCustomized, !app.displayVersion.isEmpty {
                         Text(app.displayVersion)
                     }
                 }
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
+
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 2)
-        .opacity(app.isHidden ? 0.55 : 1)
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
+        .opacity(app.isHidden ? 0.5 : 1)
     }
 }

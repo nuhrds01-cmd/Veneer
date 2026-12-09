@@ -8,7 +8,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("macOSicons API") {
+            Section {
                 SecureField("API key", text: $apiKeyDraft)
                     .textFieldStyle(.roundedBorder)
                 Text("Get a free key at macosicons.com/developers. Keys stay on this Mac and are sent only to the macOSicons API.")
@@ -18,9 +18,11 @@ struct SettingsView: View {
                     library.saveAPIKey(apiKeyDraft)
                 }
                 .disabled(apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            } header: {
+                Text("macOSicons API")
             }
 
-            Section("Search folders") {
+            Section {
                 ForEach(library.store.extraSearchFolders, id: \.path) { folder in
                     HStack {
                         Text(folder.path)
@@ -36,24 +38,30 @@ struct SettingsView: View {
                 Button("Add Folder…") {
                     showFolderPicker = true
                 }
-                Text("By default IconPilot scans /Applications, ~/Applications, and /System/Applications.")
+                Text("Default folders: /Applications, ~/Applications, and /System/Applications.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } header: {
+                Text("Search folders")
             }
 
-            Section("Permissions") {
-                Text("IconPilot must write Finder icon data onto apps in /Applications. Add the IconPilot build you’re running from Xcode to Full Disk Access, then quit and reopen IconPilot.")
+            Section {
+                Text("IconPilot writes Finder icon data onto app bundles. Add this build to Full Disk Access, then quit and reopen IconPilot.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Button("Open Full Disk Access Settings") {
                     IconApplier.openFullDiskAccessSettings()
                 }
+            } header: {
+                Text("Permissions")
             }
 
-            Section("Attribution") {
-                Text("Icons come from macosicons.com and remain credited to their creators. Commercial redistribution of the icon library is not allowed.")
+            Section {
+                Text("Icons come from macosicons.com and remain credited to their creators. Don’t embed a shared API key or resell the icon library.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } header: {
+                Text("Attribution")
             }
         }
         .formStyle(.grouped)

@@ -7,18 +7,23 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             AppListSidebar()
-                .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 360)
+                .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 380)
         } detail: {
-            if let app = library.selectedApp {
-                AppDetailView(app: app)
-            } else {
-                ContentUnavailableView(
-                    "Select an App",
-                    systemImage: "square.grid.2x2",
-                    description: Text("Pick an installed app to browse replacement icons.")
-                )
+            Group {
+                if let app = library.selectedApp {
+                    AppDetailView(app: app)
+                } else {
+                    ContentUnavailableView(
+                        "Select an App",
+                        systemImage: "square.grid.2x2",
+                        description: Text("Choose an installed app to browse replacement icons.")
+                    )
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.contentBackground)
         }
+        .navigationSplitViewStyle(.balanced)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -27,13 +32,15 @@ struct ContentView: View {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
                 .disabled(library.isScanning)
+                .help("Rescan Applications folders")
 
                 Button {
                     library.showImporter = true
                 } label: {
-                    Label("Import Icon", systemImage: "plus")
+                    Label("Import", systemImage: "plus")
                 }
                 .disabled(library.selectedApp == nil)
+                .help("Import an icon file for the selected app")
 
                 Button {
                     library.reapplyAllCustomizations()
@@ -61,12 +68,20 @@ struct ContentView: View {
         }
         .overlay(alignment: .bottom) {
             if library.isApplying {
-                ProgressView("Applying icon…")
-                    .padding(10)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-                    .padding()
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Applying icon…")
+                        .font(.callout)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .macPanel(cornerRadius: 12)
+                .padding(.bottom, 20)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .animation(.snappy(duration: 0.25), value: library.isApplying)
         .alert(
             "Something went wrong",
             isPresented: $library.showErrorAlert
@@ -98,13 +113,16 @@ struct AppListSidebar: View {
                 }
             }
             .pickerStyle(.segmented)
+            .labelsHidden()
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
 
             List(selection: $library.selectedAppID) {
                 ForEach(library.filteredApps) { app in
                     AppRowView(app: app)
                         .tag(app.id)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
                         .contextMenu {
                             Button(app.isHidden ? "Unhide" : "Hide") {
                                 library.toggleHidden(for: app)
@@ -118,24 +136,26 @@ struct AppListSidebar: View {
                 }
             }
             .listStyle(.sidebar)
-            .searchable(text: $library.searchText, prompt: "Search apps")
+            .scrollContentBackground(.hidden)
+            .searchable(text: $library.searchText, placement: .sidebar, prompt: "Search apps")
         }
         .navigationTitle("IconPilot")
         .safeAreaInset(edge: .bottom) {
-            HStack {
+            HStack(spacing: 8) {
                 if library.isScanning {
                     ProgressView()
-                        .controlSize(.small)
+                        .controlSize(.mini)
                     Text("Scanning…")
-                        .foregroundStyle(.secondary)
                 } else {
                     Text("\(library.filteredApps.count) apps")
-                        .foregroundStyle(.secondary)
                 }
-                Spacer()
+                Spacer(minLength: 0)
             }
             .font(.caption)
-            .padding(10)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
             .background(.bar)
         }
         .onChange(of: library.selectedAppID) { _, newValue in

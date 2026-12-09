@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		132D7FA41D604DF89BF537A9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673B488886D84FDF84319B02 /* Theme.swift */; };
 		D8C6F158995142C09128CE6C /* IconPilotApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B9FE68B5E84ACAB6741DB1 /* IconPilotApp.swift */; };
 		77D9D32BB8DC4F429343E0C9 /* InstalledApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCF230CAAAA481FB75E7E5A /* InstalledApp.swift */; };
 		506BCDB1B4B842DD97C555C6 /* RemoteIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */; };
@@ -28,6 +29,7 @@
 /* Begin PBXFileReference section */
 		236A33916E6748D995904385 /* IconPilot.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IconPilot.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		53B9FE68B5E84ACAB6741DB1 /* IconPilotApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconPilotApp.swift; sourceTree = "<group>"; };
+		673B488886D84FDF84319B02 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		DBCF230CAAAA481FB75E7E5A /* InstalledApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledApp.swift; sourceTree = "<group>"; };
 		99AB2ED4AFE34CB68CCEC4CA /* RemoteIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteIcon.swift; sourceTree = "<group>"; };
 		5462C844BD5946E4A14AC3E7 /* IconCustomization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconCustomization.swift; sourceTree = "<group>"; };
@@ -77,6 +79,7 @@
 			isa = PBXGroup;
 			children = (
 				53B9FE68B5E84ACAB6741DB1 /* IconPilotApp.swift */,
+				673B488886D84FDF84319B02 /* Theme.swift */,
 				74C7B3F1CF4B4BAA8FBF2962 /* Models */,
 				C0B396CE230746D8A475CFB4 /* Services */,
 				EDF9477BE2B347958FDC8B83 /* ViewModels */,
@@ -199,6 +202,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D8C6F158995142C09128CE6C /* IconPilotApp.swift in Sources */,
+				132D7FA41D604DF89BF537A9 /* Theme.swift in Sources */,
 				77D9D32BB8DC4F429343E0C9 /* InstalledApp.swift in Sources */,
 				506BCDB1B4B842DD97C555C6 /* RemoteIcon.swift in Sources */,
 				BEEA173AC959405CA81FF1A9 /* IconCustomization.swift in Sources */,

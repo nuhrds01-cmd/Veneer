@@ -8,9 +8,10 @@ struct IconPilotApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(library)
-                .frame(minWidth: 920, minHeight: 560)
+                .frame(minWidth: 980, minHeight: 600)
         }
-        .defaultSize(width: 1100, height: 680)
+        .defaultSize(width: 1120, height: 700)
+        .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
@@ -24,7 +25,7 @@ struct IconPilotApp: App {
         Settings {
             SettingsView()
                 .environmentObject(library)
-                .frame(width: 460, height: 320)
+                .frame(width: 480, height: 360)
         }
     }
 }

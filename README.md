@@ -1,52 +1,65 @@
 # IconPilot
 
-Native macOS app for finding and replacing application icons — inspired by [Replacicon](https://replacicon.app/).
+<p align="center">
+  <img src="IconPilot/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="IconPilot icon" />
+</p>
 
-IconPilot scans the apps on your Mac, searches [macosicons.com](https://macosicons.com/) for alternate icons, and applies your pick with one click. You can also import your own `.icns` / `.png` files and restore originals anytime.
+**Find and replace Mac app icons** — scan what’s installed, browse alternatives from [macosicons.com](https://macosicons.com/), and apply a new Dock icon in one click.
+
+Inspired by [Replacicon](https://replacicon.app/). Native SwiftUI for macOS 14+.
+
+---
+
+## Why IconPilot?
+
+macOS app icons don’t always match. Some are stuck on legacy shapes; some clash with your Dock after a Big Sur–style redesign. IconPilot puts every installed app and thousands of community replacements in one place so you can fix that without Get Info drag-and-drop gymnastics.
+
+| | |
+| --- | --- |
+| **Scan** | `/Applications`, `~/Applications`, `/System/Applications`, plus folders you add |
+| **Filter** | All apps, Dock only, customized, or hidden |
+| **Search** | macosicons.com via your own API key |
+| **Apply** | One click — Finder custom icon + Dock refresh |
+| **Import** | Your own `.icns` / `.png` |
+| **Restore** | Back to the original anytime |
+| **Re-apply** | Push saved picks again after app updates |
+
+---
+
+## Quick start
+
+```bash
+git clone https://github.com/nuhrds01-cmd/IconPilot.git
+open IconPilot/IconPilot.xcodeproj
+```
+
+1. In Xcode: scheme **IconPilot** → **My Mac** → ▶ Run  
+2. **IconPilot → Settings…** (`⌘,`) → paste a free [macOSicons API key](https://macosicons.com/developers)  
+3. Pick an app → click a replacement icon  
+
+**Permissions:** grant **Full Disk Access** to IconPilot (System Settings → Privacy & Security) so it can write icons under `/Applications`.
+
+---
 
 ## Requirements
 
-- macOS 14 Sonoma or later
-- Xcode 15+ (to build)
-- A free [macOSicons API key](https://macosicons.com/developers)
+- macOS 14 Sonoma or newer (works through macOS Tahoe / Golden Gate)
+- Xcode 15+ to build
+- Free [macosicons.com](https://macosicons.com/developers) API key (each user should use their own — don’t ship a shared key)
 
-## Features
+---
 
-- **App scanner** — `/Applications`, `~/Applications`, `/System/Applications`, plus optional extra folders
-- **Dock filter** — focus on apps pinned in your Dock
-- **Icon search** — query macosicons.com for community replacements (with creator attribution)
-- **One-click apply** — uses `NSWorkspace.setIcon` (same approach as Finder Get Info)
-- **Import** — drop in your own icon files
-- **Restore** — clear a custom icon and return to the app’s original
-- **Re-apply all** — push saved customizations back after app updates
-- **Hide apps** — declutter the sidebar for apps you don’t care about
+## How it works
 
-## Open & run
-
-```bash
-open IconPilot.xcodeproj
-```
-
-In Xcode: select the **IconPilot** scheme → **My Mac** → Run (`⌘R`).
-
-On first launch:
-
-1. Open **IconPilot → Settings…** (`⌘,`)
-2. Paste your macosicons.com API key and save
-3. Pick an app in the sidebar and click a replacement icon
-
-If applying an icon fails, grant **Full Disk Access** to IconPilot in  
-**System Settings → Privacy & Security**.
-
-## How icon replacement works
-
-macOS stores a custom icon as Finder metadata on the `.app` bundle. IconPilot calls:
+IconPilot uses the same mechanism as Finder’s Get Info icon swap:
 
 ```swift
 NSWorkspace.shared.setIcon(image, forFile: appPath, options: [])
 ```
 
-Passing `nil` restores the default. App updates often wipe that metadata, so use **Re-apply All** (toolbar) after updates. A future release can add a background watcher like Replacicon’s helper.
+That stores a custom Finder icon on the `.app` bundle. App updates often clear it — use **Re-apply All** in the toolbar afterward. Chromium/Electron apps may need to be quit so the Dock can show the new tile.
+
+---
 
 ## Project layout
 
@@ -54,24 +67,30 @@ Passing `nil` restores the default. App updates often wipe that metadata, so use
 IconPilot/
 ├── IconPilot.xcodeproj
 ├── README.md
+├── DISTRIBUTION.md          # Developer ID + notarize + DMG
 └── IconPilot/
     ├── IconPilotApp.swift
+    ├── Theme.swift          # Dark-mode–friendly visual tokens
     ├── Models/
-    ├── Services/
+    ├── Services/            # Scan, Dock, search, apply, persistence
     ├── ViewModels/
     ├── Views/
     ├── Assets.xcassets
     └── IconPilot.entitlements
 ```
 
-## Ship a downloadable app
+---
 
-IconPilot can’t go on the Mac App Store (it must stay unsandboxed). Ship a **Developer ID–signed, notarized DMG** for direct download.
+## Ship a download
 
-See **[DISTRIBUTION.md](./DISTRIBUTION.md)** for the full checklist (Apple Developer account → Archive → notarize → DMG → host).
+IconPilot is **unsandboxed** (required to write other apps’ icons), so it isn’t Mac App Store material. Ship a **Developer ID–signed, notarized** DMG instead — see [DISTRIBUTION.md](./DISTRIBUTION.md).
 
-Per [macOSicons API terms](https://macosicons.com/developers): keep creator attribution, don’t embed a shared API key in a public binary (each user should use their own key), and don’t resell the icon library.
+For personal use, build in Xcode and drag `IconPilot.app` into `/Applications`.
 
-## License
+---
 
-MIT
+## License & attribution
+
+MIT for the app code.
+
+Icons from macosicons.com remain property of their creators. Keep attribution, don’t resell the library, and follow the [macOSicons API terms](https://macosicons.com/developers).
