@@ -197,8 +197,19 @@ private struct AboutVeneer: View {
                 Text("Veneer").font(.largeTitle.bold())
                 Text("Version \(version) (\(build))").foregroundStyle(.secondary).textSelection(.enabled)
             }
-            Text("Give your Dock a new finish. Browse community icons, preview them side by side, and save your favorite looks as profiles.")
+            Text("Give your Dock a new finish. Try icons together, apply them in one batch, and save a profile for each look.")
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            GroupBox("What’s new in 1.2") {
+                VStack(alignment: .leading, spacing: 9) {
+                    Label("Compare your Dock before and after a change.", systemImage: "dock.rectangle")
+                    Label("Filter by creator or color and sort by downloads.", systemImage: "magnifyingglass")
+                    Label("Make custom launchers for protected apps like Terminal.", systemImage: "lock")
+                    Label("Use Icon Health to find and repair missing icons.", systemImage: "heart.text.square")
+                    Label("Refresh Dock icons automatically after a swap.", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(6)
+            }
             UpdateButton()
             Text("Created by Stephen Castel").font(.headline)
             Divider()
@@ -211,7 +222,7 @@ private struct AboutVeneer: View {
             Text("Community icons by creators on [macOSicons](https://macosicons.com).")
                 .font(.caption).foregroundStyle(.secondary)
         }
-        .padding(26).frame(width: 400).fixedSize()
+        .padding(22).frame(width: 440).fixedSize()
     }
 }
 
