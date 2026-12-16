@@ -72,7 +72,7 @@ Choose Crafting Mat, Workbench, or Hand Plane for Veneer itself. Enable automati
 
 Veneer is a native SwiftUI app for macOS. The source is available under the [MIT License](LICENSE). Community icons belong to their creators. Keep attribution intact and follow the [macOSicons terms](https://macosicons.com/developers).
 
-[Share the wide artwork](assets/social-preview.png) · [Square artwork](assets/social-square.png)
+[Share the wide artwork](assets/social-preview.jpg) · [Square artwork](assets/social-square.png)
 
 </td></tr></table>
 
