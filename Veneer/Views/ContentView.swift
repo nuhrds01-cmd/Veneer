@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @EnvironmentObject private var library: AppLibraryViewModel
 
+    @State private var showHealth = false
+
     var body: some View {
         NavigationSplitView {
             AppListSidebar()
@@ -13,7 +15,7 @@ struct ContentView: View {
                 if library.selectedApps.count > 1 {
                     BatchDetailView(apps: library.selectedApps)
                 } else if let app = library.selectedApp {
-                    AppDetailView(app: app)
+                    AppDetailView(app: app).id(app.id)
                 } else {
                     ContentUnavailableView(
                         "Pick an app to refinish",
@@ -28,6 +30,9 @@ struct ContentView: View {
         .navigationSplitViewStyle(.balanced)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                Button { showHealth = true } label: {
+                    Label("Icon Health", systemImage: "heart.text.square")
+                }.help("Check saved icons")
                 if library.pendingCount > 0 {
                     Button {
                         library.reapplyPendingCustomizations()
@@ -165,6 +170,7 @@ struct ContentView: View {
                 library.presentError(error.localizedDescription)
             }
         }
+        .sheet(isPresented: $showHealth) { IconHealthView() }
         .sheet(isPresented: $library.showSaveProfileSheet) {
             SaveProfileSheet()
                 .environmentObject(library)
@@ -316,7 +322,7 @@ struct BatchDetailView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("\(apps.count) apps selected")
                         .font(.system(.largeTitle, design: .default, weight: .semibold))
-                    Text("Click a replacement to apply it to every selected app. ⌘-click apps in the sidebar to change the set.")
+                    Text(library.previewMode ? "Click a replacement to preview it for every selected app." : "Click a replacement to apply it to every selected app.")
                         .foregroundStyle(.secondary)
                     if let status = library.statusMessage {
                         Text(status)
@@ -339,6 +345,7 @@ struct BatchDetailView: View {
                 Divider().opacity(0.35)
 
                 if let seed = apps.first {
+                    DockPreview(app: seed)
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Replacement icons")
                             .font(.title2.weight(.semibold))
@@ -363,7 +370,7 @@ struct BatchDetailView: View {
                                         icon: icon,
                                         confidence: library.matchConfidence(for: icon, app: seed)
                                     ) {
-                                        library.applyRemoteIcon(icon, to: apps)
+                                        library.choose(icon, for: apps)
                                     }
                                     .disabled(library.isApplying)
                                 }
@@ -377,11 +384,7 @@ struct BatchDetailView: View {
         }
         .background(Theme.contentBackground)
         .navigationTitle("Batch apply")
-        .onAppear {
-            if library.remoteIcons.isEmpty, let seed = apps.first {
-                library.loadIcons(for: seed, force: true)
-            }
-        }
+
     }
 }
 
@@ -414,5 +417,70 @@ struct SaveProfileSheet: View {
         }
         .padding(24)
         .frame(width: 420)
+    }
+}
+
+private struct IconHealthView: View {
+    @EnvironmentObject var library: AppLibraryViewModel
+    @Environment(\.dismiss) var dismiss
+
+    private enum Status: String, CaseIterable {
+        case failed = "Re-apply failed"
+        case pending = "Needs re-apply"
+        case missing = "App missing"
+        case applied = "Custom icon present"
+    }
+
+    var body: some View {
+        let groups = Dictionary(grouping: library.store.items.values) { item -> Status in
+            guard FileManager.default.fileExists(atPath: item.appPath) else { return .missing }
+            if library.repairErrors[item.appPath] != nil { return .failed }
+            return library.pendingAppPaths.contains(item.appPath) ? .pending : .applied
+        }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Icon Health").font(.title2.bold())
+                Spacer()
+                Button("Check Again") { library.checkHealth() }
+                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+            Text("Checks whether Finder has a custom icon for each saved app.")
+                .foregroundStyle(.secondary)
+            if groups.isEmpty {
+                ContentUnavailableView("No saved icons", systemImage: "square.grid.2x2")
+            } else {
+                List {
+                    ForEach(Status.allCases, id: \.self) { status in
+                        if let items = groups[status] {
+                            Section("\(status.rawValue) · \(items.count)") {
+                                ForEach(items.sorted { $0.appName < $1.appName }) { item in
+                                    HStack {
+                                        VStack(alignment: .leading) {
+                                            Text(item.appName).bold()
+                                            Text(item.appPath).font(.caption).foregroundStyle(.secondary)
+                                            if status == .failed {
+                                                Text(library.repairErrors[item.appPath] ?? "").foregroundStyle(.red)
+                                            }
+                                        }
+                                        Spacer()
+                                        if status == .pending || status == .failed {
+                                            Button("Re-apply") { library.retry(item) }
+                                        } else if status == .missing {
+                                            Text("Reinstall to restore").foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Button("Re-apply Pending (\(library.pendingCount))") {
+                    library.reapplyPendingCustomizations()
+                }.disabled(library.pendingCount == 0)
+            }
+        }
+        .disabled(library.isApplying)
+        .padding(22).frame(width: 580, height: 460)
+        .onAppear { library.checkHealth() }
     }
 }

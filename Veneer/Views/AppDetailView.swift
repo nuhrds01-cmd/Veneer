@@ -4,6 +4,22 @@ struct AppDetailView: View {
     @EnvironmentObject private var library: AppLibraryViewModel
     let app: InstalledApp
 
+    @State private var query = ""
+    @State private var filter = ""
+    @State private var popular = false
+    @State private var tone = "All colors"
+    @State private var tones: [String: Set<String>] = [:]
+    @State private var analyzing = false
+
+    private var results: [RemoteIcon] {
+        let matches = library.remoteIcons.filter { icon in
+            guard tone == "All colors" || tones[icon.id]?.contains(tone) == true else { return false }
+            return filter.isEmpty || [icon.appName, icon.credit ?? "", icon.category ?? ""]
+                .contains { $0.localizedCaseInsensitiveContains(filter) }
+        }
+        return popular ? matches.sorted { ($0.downloads ?? 0) > ($1.downloads ?? 0) } : matches
+    }
+
     private let columns = [
         GridItem(.adaptive(minimum: 118, maximum: 148), spacing: 14),
     ]
@@ -12,7 +28,19 @@ struct AppDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 header
-                Divider().opacity(0.35)
+                if app.requiresLauncher {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Protected system app", systemImage: "lock.fill").font(.headline)
+                        Text("Choosing an icon creates or updates a launcher in ~/Applications/Veneer Launchers. Drag it from Finder to your Dock. The original app may appear separately while running.")
+                            .fixedSize(horizontal: false, vertical: true)
+                        if SystemLauncher.exists(for: app.path) {
+                            Button("Show in Finder") {
+                                NSWorkspace.shared.activateFileViewerSelecting([SystemLauncher.url(for: app.path)])
+                            }
+                        }
+                    }.padding(14).frame(maxWidth: .infinity, alignment: .leading).macPanel(cornerRadius: 14)
+                }
+                DockPreview(app: app)
                 gallery
             }
             .padding(Theme.contentInset)
@@ -20,6 +48,50 @@ struct AppDetailView: View {
         }
         .background(Theme.contentBackground)
         .navigationTitle(app.name)
+        .task(id: library.remoteIcons) {
+            tones = [:]
+            analyzing = true
+            for icon in library.remoteIcons {
+                let image = await ImageCache.shared.image(for: icon.previewURL)
+                guard !Task.isCancelled else { return }
+                if let image { tones[icon.id] = Self.classify(image) }
+            }
+            analyzing = false
+        }
+    }
+
+    // Ignore transparent padding when estimating brightness and dominant hue.
+    private static func classify(_ image: NSImage) -> Set<String> {
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 12, pixelsHigh: 12,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+            let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return [] }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        image.draw(in: NSRect(x: 0, y: 0, width: 12, height: 12), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        var counts: [String: Int] = [:]
+        var brightness: CGFloat = 0
+        var total = 0
+        for y in 0..<12 {
+            for x in 0..<12 {
+                guard let c = bitmap.colorAt(x: x, y: y), c.alphaComponent > 0.5 else { continue }
+                total += 1
+                brightness += c.brightnessComponent
+                guard c.saturationComponent > 0.22, c.brightnessComponent > 0.15 else { continue }
+                let hue = c.hueComponent
+                let name = hue < 0.17 || hue > 0.94 ? "Warm" : hue < 0.47 ? "Green" : hue < 0.71 ? "Blue" : "Purple"
+                counts[name, default: 0] += 1
+            }
+        }
+        guard total > 0 else { return [] }
+        var tags: Set<String> = [brightness / CGFloat(total) < 0.55 ? "Dark" : "Light"]
+        if let dominant = counts.max(by: { $0.value < $1.value }), dominant.value * 6 >= total {
+            tags.insert(dominant.key)
+        } else {
+            tags.insert("Neutral")
+        }
+        return tags
     }
 
     private var header: some View {
@@ -55,7 +127,7 @@ struct AppDetailView: View {
                 }
 
                 if library.isPending(app) {
-                    Label("Icon cleared by an update — re-apply to restore", systemImage: "exclamationmark.triangle.fill")
+                    Label(app.requiresLauncher ? "Launcher missing or reset" : "Icon cleared by an update — re-apply to restore", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Theme.accentBlue)
                 }
@@ -75,7 +147,7 @@ struct AppDetailView: View {
                     }
 
                     if app.isCustomized {
-                        Button("Restore Original") {
+                        Button(app.requiresLauncher ? "Remove Launcher" : "Restore Original") {
                             library.restoreOriginal(for: app)
                         }
                         .buttonStyle(.bordered)
@@ -87,7 +159,7 @@ struct AppDetailView: View {
                     .buttonStyle(.bordered)
 
                     Button {
-                        library.loadIcons(for: app, force: true)
+                        search()
                     } label: {
                         Label("Search Again", systemImage: "magnifyingglass")
                     }
@@ -126,12 +198,36 @@ struct AppDetailView: View {
                     .font(.title2.weight(.semibold))
                 Spacer()
                 if !library.remoteIcons.isEmpty {
-                    Text("Click an icon to apply · ranked by name match")
+                    Text(library.previewMode ? "Click to preview" : "Click to apply")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
             }
 
+            if library.hasAPIKey {
+                HStack {
+                    TextField("Search icons for " + app.name, text: $query)
+                        .onSubmit(search)
+                    Button("Search", action: search)
+                    Button("Reset") {
+                        query = ""
+                        popular = false
+                        search()
+                    }
+                }
+                HStack {
+                    TextField("Filter by creator, name or category", text: $filter)
+                    Picker("Color", selection: $tone) {
+                        ForEach(["All colors", "Dark", "Light", "Neutral", "Warm", "Green", "Blue", "Purple"], id: \.self) {
+                            Text($0)
+                        }
+                    }.labelsHidden().frame(width: 110)
+                    Picker("Order", selection: $popular) {
+                        Text("Best match").tag(false)
+                        Text("Most downloaded").tag(true)
+                    }.labelsHidden().frame(width: 165)
+                }
+            }
             if !library.hasAPIKey {
                 APIKeyCallout()
             } else if library.isSearchingIcons {
@@ -150,17 +246,123 @@ struct AppDetailView: View {
                 .frame(maxWidth: .infinity, minHeight: 160)
             } else {
                 LazyVGrid(columns: columns, spacing: 16) {
-                    ForEach(library.remoteIcons) { icon in
+                    ForEach(results) { icon in
                         RemoteIconCell(
                             icon: icon,
                             confidence: library.matchConfidence(for: icon, app: app)
                         ) {
-                            library.applyRemoteIcon(icon, to: app)
+                            library.choose(icon, for: [app])
                         }
                         .disabled(library.isApplying)
+                        .contextMenu {
+                            if let creator = icon.credit {
+                                Button("More by " + creator) { filter = creator }
+                            }
+                            if let color = tones[icon.id]?.first(where: { $0 != "Dark" && $0 != "Light" }) {
+                                Button("Similar colors · " + color) { tone = color }
+                            }
+                            Button("Search for " + icon.appName) {
+                                query = icon.appName
+                                search()
+                            }
+                        }
+                    }
+                }
+                if analyzing && tone != "All colors" {
+                    ProgressView("Checking colors…").controlSize(.small)
+                } else if results.isEmpty {
+                    Button("No matches · Clear filters") {
+                        filter = ""
+                        tone = "All colors"
                     }
                 }
             }
+        }
+    }
+
+    private func search() {
+        filter = ""
+        tone = "All colors"
+        library.loadIcons(for: app, force: true, searchTerm: query)
+    }
+
+}
+
+struct DockPreview: View {
+    @EnvironmentObject private var library: AppLibraryViewModel
+    let app: InstalledApp
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Toggle("Dock preview", isOn: $library.previewMode)
+                    .toggleStyle(.switch)
+                    .disabled(!library.staged.isEmpty)
+                    .help("Apply or discard staged icons before leaving preview mode")
+                Spacer()
+                if !library.staged.isEmpty {
+                    Toggle("Before", isOn: $library.comparingOriginals).toggleStyle(.button)
+                    Button("Discard") { library.staged.removeAll() }
+                    Button("Apply (\(library.staged.count))") { library.applyPreview() }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+            if library.previewMode || !library.staged.isEmpty {
+                ScrollViewReader { reader in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 6) {
+                            ForEach(library.previewApps(including: app)) { item in
+                                DockTile(app: item, choice: library.staged[item.id], before: library.comparingOriginals)
+                                    .id(item.id)
+                            }
+                        }.padding(10)
+                    }
+                    .macPanel(cornerRadius: 18)
+                    .onChange(of: app.id, initial: true) { _, id in reader.scrollTo(id, anchor: .center) }
+                }
+                Text("Pinned apps in Dock order. Unpinned picks appear at the end. Click a staged tile to remove it.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }.disabled(library.isApplying)
+    }
+}
+
+private struct DockTile: View {
+    @EnvironmentObject var library: AppLibraryViewModel
+    let app: InstalledApp
+    let choice: RemoteIcon?
+    let before: Bool
+    @State private var image: NSImage?
+    @State private var unavailable = false
+
+    var body: some View {
+        Button { library.staged[app.id] = nil } label: {
+            Group {
+                if before || choice == nil {
+                    Image(nsImage: library.displayIcon(for: app)).resizable()
+                } else if let image {
+                    Image(nsImage: image).resizable()
+                } else if unavailable {
+                    Image(systemName: "photo.badge.exclamationmark")
+                } else { ProgressView().controlSize(.small) }
+            }
+            .frame(width: 52, height: 52)
+            .overlay {
+                if choice != nil {
+                    RoundedRectangle(cornerRadius: 12).stroke(Theme.accentBlue, lineWidth: 2)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .help(app.name)
+        .task(id: choice) {
+            image = nil
+            unavailable = false
+            guard let choice else { return }
+            let loaded = await ImageCache.shared.image(for: choice.previewURL ?? choice.downloadURL)
+            guard !Task.isCancelled else { return }
+            image = loaded
+            unavailable = loaded == nil
         }
     }
 }

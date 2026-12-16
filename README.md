@@ -47,11 +47,20 @@ macOS has gotten sharper, but a lot of third-party icons haven’t. Veneer puts 
 
 ## Download
 
-* **[Veneer-1.1.dmg](https://github.com/nuhrds01-cmd/Veneer/releases/latest/download/Veneer-1.1.dmg)** · [All releases](https://github.com/nuhrds01-cmd/Veneer/releases)
+* **[Download the latest DMG from GitHub Releases](https://github.com/nuhrds01-cmd/Veneer/releases/latest)** · [All releases](https://github.com/nuhrds01-cmd/Veneer/releases)
 
 Open the DMG and drag **Veneer** into `/Applications`.
 
 > **Note:** This build isn’t notarized — if Gatekeeper blocks it on first launch, right-click **Veneer.app** and select **Open**. Afterward, grant **Full Disk Access** and add your free [macosicons.com API key](https://macosicons.com/developers) in **Settings**.
+
+## What’s new in 1.2
+
+- Turn on **Dock preview** to try replacements together, compare with the originals, and apply your picks in one batch.
+- Search for any icon, filter by creator or color, and sort by downloads.
+- Open **Icon Health** to check saved icons and retry failed repairs.
+- Pick an icon for a protected app such as Terminal, then click **Show in Finder** and drag the launcher to the Dock. The original app can appear separately while running. **Remove Launcher** moves the launcher to the Trash.
+- Use **Veneer → Check for Updates…** to find the latest stable GitHub release. **About Veneer** includes the version, credits, and support links.
+- Icon changes refresh macOS app registration before the Dock reloads.
 
 ## What’s new in 1.1
 

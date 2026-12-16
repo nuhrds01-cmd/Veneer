@@ -36,6 +36,9 @@ struct AppRowView: View {
                     .lineLimit(1)
 
                 HStack(spacing: 6) {
+                    if app.requiresLauncher {
+                        Image(systemName: "lock.fill").help("Protected app · uses a launcher")
+                    }
                     if library.isPending(app) {
                         Image(systemName: "exclamationmark.circle.fill")
                         Text("Pending")
@@ -52,7 +55,7 @@ struct AppRowView: View {
                             Text("·")
                         }
                         Image(systemName: "sparkles")
-                        Text("Custom")
+                        Text(app.requiresLauncher ? "Launcher" : "Custom")
                     }
                     if let count = library.replacementCount(for: app), count > 0 {
                         if app.isCustomized || app.isInDock || library.isPending(app) || needsRefinish {

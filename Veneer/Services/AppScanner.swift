@@ -32,6 +32,7 @@ enum AppScanner {
                 // Don't descend into .app bundles
                 enumerator?.skipDescendants()
 
+                if item.deletingLastPathComponent().standardizedFileURL.path == SystemLauncher.folder.path { continue }
                 let pathKey = item.standardizedFileURL.path
                 guard !seen.contains(pathKey) else { continue }
                 seen.insert(pathKey)
@@ -80,6 +81,7 @@ enum AppScanner {
         let id = path
 
         let inDock: Bool = {
+            if SystemLauncher.required(for: url), dockPaths.contains(SystemLauncher.url(for: url).path) { return true }
             if let bundleID, dockBundleIDs.contains(bundleID) { return true }
             return dockPaths.contains(path)
         }()

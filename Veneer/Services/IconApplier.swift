@@ -1,4 +1,5 @@
 import AppKit
+import CoreServices
 import Foundation
 
 enum IconApplyError: LocalizedError {
@@ -29,6 +30,9 @@ enum IconApplier {
     @MainActor
     static func apply(image: NSImage, to appURL: URL) throws {
         let icon = normalizedIcon(image)
+        if SystemLauncher.required(for: appURL) {
+            return try SystemLauncher.install(icon, for: appURL)
+        }
         let ok = NSWorkspace.shared.setIcon(icon, forFile: appURL.path, options: [])
         guard ok else {
             throw IconApplyError.setIconFailed(appURL.lastPathComponent)
@@ -44,6 +48,9 @@ enum IconApplier {
 
     @MainActor
     static func restoreDefault(for appURL: URL) throws {
+        if SystemLauncher.required(for: appURL) {
+            return try SystemLauncher.remove(for: appURL)
+        }
         let ok = NSWorkspace.shared.setIcon(nil, forFile: appURL.path, options: [])
         guard ok else {
             throw IconApplyError.setIconFailed(appURL.lastPathComponent)
@@ -175,6 +182,9 @@ enum IconApplier {
 
     /// Finder stores a custom icon as a hidden `Icon\r` file inside the .app.
     static func hasCustomIconMarker(at appURL: URL) -> Bool {
+        if SystemLauncher.required(for: appURL) {
+            return SystemLauncher.exists(for: appURL) && FileManager.default.fileExists(atPath: SystemLauncher.url(for: appURL).appendingPathComponent("Contents/Resources/applet.icns").path)
+        }
         let marker = appURL.appendingPathComponent("Icon\r")
         if FileManager.default.fileExists(atPath: marker.path) {
             return true
@@ -186,40 +196,134 @@ enum IconApplier {
         return false
     }
 
+    @MainActor private static var registrationsInFlight = 0
+    @MainActor private static var pendingDockRefresh: Task<Void, Never>?
+
     @MainActor
-    private static func refreshDock(for appURL: URL) {
-        touch(appURL)
-        let infoPlist = appURL.appendingPathComponent("Contents/Info.plist")
-        if FileManager.default.fileExists(atPath: infoPlist.path) {
-            touch(infoPlist)
-        }
-        NSWorkspace.shared.noteFileSystemChanged(appURL.path)
+    fileprivate static func refreshDock(for appURL: URL) {
+        // Changing the bundle date invalidates cached artwork without changing
+        // Info.plist's timestamp, which Veneer uses to detect app updates.
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: appURL.path)
+        let workspace = NSWorkspace.shared
+        workspace.noteFileSystemChanged(appURL.path)
+        workspace.noteFileSystemChanged(appURL.deletingLastPathComponent().path)
 
-        // Gentle Dock restart only — aggressive cache wipes break LaunchServices
-        // and spam _CSStore errors without helping Chromium apps.
-        run("/usr/bin/killall", arguments: ["Dock"])
+        // Register every edit, even if a newer edit supersedes the Dock restart.
+        pendingDockRefresh?.cancel()
+        registrationsInFlight += 1
+        Task {
+            await Task.detached(priority: .userInitiated) {
+                _ = LSRegisterURL(appURL as CFURL, true)
+            }.value
+            registrationsInFlight -= 1
+            workspace.noteFileSystemChanged(appURL.path)
+            guard registrationsInFlight == 0 else { return }
+            scheduleDockRestart()
+        }
     }
 
-    private static func touch(_ url: URL) {
-        try? FileManager.default.setAttributes(
-            [.modificationDate: Date()],
-            ofItemAtPath: url.path
-        )
+    @MainActor
+    private static func scheduleDockRestart() {
+        pendingDockRefresh = Task {
+            // Let Icon Services process the change before the Dock reads it.
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+            process.arguments = ["-u", NSUserName(), "Dock"]
+            try? process.run()
+        }
+    }
+}
+
+/// Keep the original app path as the library and profile identity.
+enum SystemLauncher {
+    static let folder = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Applications/Veneer Launchers", isDirectory: true)
+
+    static func required(for target: URL) -> Bool {
+        let path = target.standardizedFileURL.path
+        return path.hasPrefix("/System/Applications/") ||
+            path.hasPrefix("/System/Library/CoreServices/") ||
+            (path.hasPrefix("/Applications/") && target.resolvingSymlinksInPath().path.hasPrefix("/System/"))
     }
 
-    @discardableResult
-    private static func run(_ launchPath: String, arguments: [String]) -> Int32 {
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: launchPath)
-        task.arguments = arguments
-        task.standardOutput = FileHandle.nullDevice
-        task.standardError = FileHandle.nullDevice
-        do {
-            try task.run()
-            task.waitUntilExit()
-            return task.terminationStatus
-        } catch {
-            return -1
+    static func url(for target: URL) -> URL {
+        folder.appendingPathComponent(target.lastPathComponent, isDirectory: true)
+    }
+
+    private static func marker(_ launcher: URL) -> URL {
+        launcher.appendingPathComponent("Contents/Resources/veneer-target")
+    }
+
+    static func exists(for target: URL) -> Bool {
+        let launcher = url(for: target)
+        guard (try? launcher.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == false,
+              let saved = try? String(contentsOf: marker(launcher), encoding: .utf8) else { return false }
+        return saved == target.standardizedFileURL.path
+    }
+
+    static func remove(for target: URL) throws {
+        let launcher = url(for: target)
+        guard FileManager.default.fileExists(atPath: launcher.path) else { return }
+        guard exists(for: target) else { throw CocoaError(.fileWriteFileExists) }
+        try FileManager.default.trashItem(at: launcher, resultingItemURL: nil)
+    }
+
+    @MainActor
+    static func install(_ image: NSImage, for target: URL) throws {
+        let fm = FileManager.default
+        let launcher = url(for: target)
+        let creating = !fm.fileExists(atPath: launcher.path)
+        guard creating || exists(for: target) else { throw CocoaError(.fileWriteFileExists) }
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let staging = folder.appendingPathComponent("." + UUID().uuidString)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: staging) }
+        let output = staging.appendingPathComponent(target.lastPathComponent)
+        let path = target.standardizedFileURL.path
+        let escaped = path.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+        try runTool("/usr/bin/osacompile", ["-o", output.path, "-e",
+            "do shell script \"/usr/bin/open -a \" & quoted form of \"\(escaped)\""])
+        try path.write(to: marker(output), atomically: true, encoding: .utf8)
+        let set = staging.appendingPathComponent("Launcher.iconset")
+        try fm.createDirectory(at: set, withIntermediateDirectories: false)
+        for size in [16, 32, 128, 256, 512] {
+            for scale in 1...2 {
+                let pixels = size * scale
+                guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
+                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                    let context = NSGraphicsContext(bitmapImageRep: rep) else { throw IconApplyError.invalidImage }
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = context
+                context.imageInterpolation = .high
+                image.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels), from: .zero, operation: .copy, fraction: 1)
+                NSGraphicsContext.restoreGraphicsState()
+                guard let png = rep.representation(using: .png, properties: [:]) else { throw IconApplyError.invalidImage }
+                let suffix = scale == 2 ? "@2x" : ""
+                try png.write(to: set.appendingPathComponent("icon_\(size)x\(size)\(suffix).png"))
+            }
         }
+        let resource = output.appendingPathComponent("Contents/Resources/applet.icns")
+        try runTool("/usr/bin/iconutil", ["-c", "icns", "-o", resource.path, set.path])
+        try runTool("/usr/bin/codesign", ["--force", "--sign", "-", output.path])
+        if creating {
+            try fm.moveItem(at: output, to: launcher)
+        } else {
+            _ = try fm.replaceItemAt(launcher, withItemAt: output, options: .usingNewMetadataOnly)
+        }
+        NSWorkspace.shared.noteFileSystemChanged(launcher.path)
+        if !creating { IconApplier.refreshDock(for: launcher) }
+    }
+
+    private static func runTool(_ path: String, _ arguments: [String]) throws {
+        let tool = Process()
+        tool.executableURL = URL(fileURLWithPath: path)
+        tool.arguments = arguments
+        try tool.run()
+        tool.waitUntilExit()
+        guard tool.terminationStatus == 0 else { throw CocoaError(.executableLoad) }
     }
 }
