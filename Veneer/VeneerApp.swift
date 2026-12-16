@@ -1,8 +1,16 @@
 import AppKit
 import SwiftUI
 
+final class VeneerAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let saved = VeneerAppIcon.savedSelection()
+        VeneerAppIcon.apply(saved, syncBundleIcon: false)
+    }
+}
+
 @main
 struct VeneerApp: App {
+    @NSApplicationDelegateAdaptor(VeneerAppDelegate.self) private var appDelegate
     @StateObject private var library = AppLibraryViewModel()
 
     var body: some Scene {

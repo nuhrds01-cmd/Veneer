@@ -12,6 +12,7 @@ final class CustomizationStore {
     private(set) var apiKey: String = ""
     private(set) var extraSearchFolders: [URL] = []
     private(set) var autoReapplyEnabled: Bool = true
+    private(set) var selectedAppIcon: VeneerAppIcon = .defaultIcon
     private(set) var lastSelectedAppID: String?
     /// Newest entries first. Capped so UserDefaults stays small.
     private(set) var history: [IconHistoryEntry] = []
@@ -58,6 +59,7 @@ final class CustomizationStore {
         if defaults.object(forKey: autoReapplyKey) != nil {
             autoReapplyEnabled = defaults.bool(forKey: autoReapplyKey)
         }
+        selectedAppIcon = VeneerAppIcon.savedSelection(in: defaults)
         lastSelectedAppID = defaults.string(forKey: lastSelectedKey)
         if let data = defaults.data(forKey: historyKey),
            let decoded = try? JSONDecoder().decode([IconHistoryEntry].self, from: data) {
@@ -73,6 +75,11 @@ final class CustomizationStore {
     func setAutoReapplyEnabled(_ enabled: Bool) {
         autoReapplyEnabled = enabled
         defaults.set(enabled, forKey: autoReapplyKey)
+    }
+
+    func setAppIcon(_ icon: VeneerAppIcon) {
+        selectedAppIcon = icon
+        defaults.set(icon.rawValue, forKey: VeneerAppIcon.defaultsKey)
     }
 
     func setLastSelectedAppID(_ id: String?) {

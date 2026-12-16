@@ -9,6 +9,26 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
+                HStack(spacing: 12) {
+                    ForEach(VeneerAppIcon.allCases) { icon in
+                        AppIconOptionCard(
+                            icon: icon,
+                            isSelected: library.store.selectedAppIcon == icon
+                        ) {
+                            library.setAppIcon(icon)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+                Text("Updates Veneer’s Dock icon immediately. When running from a writable app bundle, its Finder icon updates too.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("App icon")
+            }
+            .id("appicon-\(library.storeRevision)")
+
+            Section {
                 SecureField("API key", text: $apiKeyDraft)
                     .textFieldStyle(.roundedBorder)
                 Text("Get a free key at macosicons.com/developers. Keys stay on this Mac and are sent only to the macOSicons API.")
@@ -193,5 +213,67 @@ struct SettingsView: View {
                 if accessed { url.stopAccessingSecurityScopedResource() }
             }
         }
+    }
+}
+
+private struct AppIconOptionCard: View {
+    let icon: VeneerAppIcon
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                ZStack(alignment: .topTrailing) {
+                    Group {
+                        if let image = icon.loadNSImage() {
+                            Image(nsImage: image)
+                                .resizable()
+                                .interpolation(.high)
+                                .aspectRatio(contentMode: .fit)
+                        } else {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Theme.panelFill)
+                        }
+                    }
+                    .frame(width: 72, height: 72)
+
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white, Theme.accentBlue)
+                            .offset(x: 4, y: -4)
+                    }
+                }
+
+                VStack(spacing: 2) {
+                    Text(icon.title)
+                        .font(.subheadline.weight(isSelected ? .semibold : .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(icon.subtitle)
+                        .font(.caption2)
+                        .foregroundStyle(isSelected ? Theme.accentBlue : .secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 8)
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isSelected ? Theme.accentBlue.opacity(0.12) : Theme.panelFill)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? Theme.accentBlue : Theme.hairline,
+                        lineWidth: isSelected ? 1.5 : 0.75
+                    )
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(icon.title) app icon\(isSelected ? ", selected" : "")")
     }
 }

@@ -12,7 +12,7 @@ Find, change, and replace app icons on macOS — now with watch/re-apply, profil
 
 ## Download
 
-**[Veneer-1.1.dmg](https://github.com/nuhrds01-cmd/Veneer/releases/download/v1.1.0/Veneer-1.1.dmg)** (~3.3 MB)
+**[Veneer-1.1.dmg](https://github.com/nuhrds01-cmd/Veneer/releases/download/v1.1.0/Veneer-1.1.dmg)** (~9.8 MB)
 
 ## Install
 

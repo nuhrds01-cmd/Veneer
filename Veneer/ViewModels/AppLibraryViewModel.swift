@@ -208,6 +208,7 @@ final class AppLibraryViewModel: ObservableObject {
     func startIfNeeded() {
         guard !didInitialScan else { return }
         didInitialScan = true
+        VeneerAppIcon.apply(store.selectedAppIcon, syncBundleIcon: false)
         startWatcher()
         refreshApps()
     }
@@ -678,6 +679,13 @@ final class AppLibraryViewModel: ObservableObject {
         if enabled {
             refreshPending(triggerAutoReapply: true)
         }
+    }
+
+    func setAppIcon(_ icon: VeneerAppIcon) {
+        store.setAppIcon(icon)
+        VeneerAppIcon.apply(icon, syncBundleIcon: true)
+        storeRevision += 1
+        statusMessage = "Veneer icon set to \(icon.title)."
     }
 
     func addSearchFolder(_ url: URL) {
