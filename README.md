@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="assets/icon.png" width="104" alt="Veneer Crafting Mat">
+<img src="https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/3f5319c67aed8728442909b0ec6ed7ebcb927cfe/assets/social-preview.jpg" width="100%" alt="Veneer 1.2 — A new finish for your Dock">
 
 # Veneer
-
-**A new finish for your Dock.**
 
 Choose Mac app icons, preview them together, and save your favorite combinations.
 
@@ -14,7 +12,7 @@ macOS 14+ · Apple silicon and Intel · SwiftUI · MIT
 
 </div>
 
-![Veneer’s Dock preview with Workbench staged and the three built-in designs shown as sample results](assets/screenshot.png)
+![Veneer’s Dock preview with Workbench staged and the three built-in designs shown as sample results](https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/3f5319c67aed8728442909b0ec6ed7ebcb927cfe/assets/screenshot.png)
 
 *Screenshots show Veneer 1.2 with sample apps and icons. The gallery above uses Veneer’s own artwork.*
 
@@ -31,7 +29,7 @@ macOS 14+ · Apple silicon and Intel · SwiftUI · MIT
 
 <table><tr><td>
 
-<img src="assets/launcher.png" alt="Terminal selected in Veneer with the protected system app notice">
+<img src="https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/3f5319c67aed8728442909b0ec6ed7ebcb927cfe/assets/launcher.png" alt="Terminal selected in Veneer with the protected system app notice">
 
 A lock marks protected apps. Choose an icon, click <b>Show in Finder</b>, and drag the new launcher from <code>~/Applications/Veneer Launchers</code> to the Dock. The original app stays intact and may appear separately while running. <b>Remove Launcher</b> moves the launcher to the Trash.
 
@@ -72,9 +70,16 @@ Choose Crafting Mat, Workbench, or Hand Plane for Veneer itself. Enable automati
 
 Veneer is a native SwiftUI app for macOS. The source is available under the [MIT License](LICENSE). Community icons belong to their creators. Keep attribution intact and follow the [macOSicons terms](https://macosicons.com/developers).
 
-[Share the wide artwork](assets/social-preview.jpg) · [Square artwork](assets/social-square.png)
-
 </td></tr></table>
+
+<details>
+<summary><b>Social artwork</b></summary>
+
+[Wide banner (1280 × 640)](https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/3f5319c67aed8728442909b0ec6ed7ebcb927cfe/assets/social-preview.jpg) · [Square post (1080 × 1080)](https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/3f5319c67aed8728442909b0ec6ed7ebcb927cfe/assets/social-square.png)
+
+<img src="https://raw.githubusercontent.com/nuhrds01-cmd/Veneer/3f5319c67aed8728442909b0ec6ed7ebcb927cfe/assets/social-square.png" width="420" alt="Square Veneer 1.2 artwork featuring the live Dock preview">
+
+</details>
 
 <details>
 <summary><b>Build from source</b></summary>
