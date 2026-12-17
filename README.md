@@ -12,7 +12,7 @@ Try icons side by side, compare them with your current Dock, and save a look you
 
 Free and open source · macOS 14 or later · Apple silicon and Intel
 
-[What’s new in 1.2](https://github.com/nuhrds01-cmd/Veneer/releases/tag/v1.2.0) · [Installation help](#install-veneer) · [Download ZIP](https://github.com/nuhrds01-cmd/Veneer/releases/download/v1.2.0/Veneer-1.2.0.app.zip)
+[What’s new in 1.2](https://github.com/nuhrds01-cmd/Veneer/releases/tag/v1.2.0) · [Fixes since 1.2](docs/release-notes-unreleased.md) · [Installation help](#install-veneer) · [Download ZIP](https://github.com/nuhrds01-cmd/Veneer/releases/download/v1.2.0/Veneer-1.2.0.app.zip)
 
 </div>
 
