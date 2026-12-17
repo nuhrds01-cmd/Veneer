@@ -52,11 +52,20 @@ final class AppLibraryViewModel: ObservableObject {
 
     func choose(_ icon: RemoteIcon, for targets: [InstalledApp]) {
         guard !isApplying else { return }
+        // A one-app caller (the detail pane) should cover the whole multi-selection,
+        // matching `applyRemoteIcon(_:to: InstalledApp)`. An explicit batch already
+        // lists every target.
+        let resolved: [InstalledApp]
+        if targets.count == 1, let only = targets.first, selectedApps.count > 1 {
+            resolved = selectedApps
+        } else {
+            resolved = targets
+        }
         if previewMode {
             comparingOriginals = false
-            for app in targets { staged[app.id] = icon }
+            for app in resolved { staged[app.id] = icon }
         } else {
-            applyRemoteIcon(icon, to: targets)
+            applyRemoteIcon(icon, to: resolved)
         }
     }
     @Published var staged: [String: RemoteIcon] = [:]
@@ -617,7 +626,10 @@ final class AppLibraryViewModel: ObservableObject {
                 limit: 40,
                 apiKey: store.apiKey
             )
-            let match = hits.first { $0.id == item.remoteIconID } ?? hits.first
+            guard let wanted = item.remoteIconID else {
+                throw IconApplyError.downloadFailed
+            }
+            let match = hits.first { $0.id == wanted }
             guard let match, let url = match.downloadURL else {
                 throw IconApplyError.downloadFailed
             }
@@ -765,15 +777,18 @@ final class AppLibraryViewModel: ObservableObject {
     }
 
     func undoLastChange() {
+        // Claim the apply lock before popping history. The button stays enabled
+        // until `isApplying` publishes, and a second undo in that gap used to
+        // pop another entry and run overlapping restores.
+        guard !isApplying else { return }
         guard let entry = store.popHistory() else {
             statusMessage = "Nothing to undo."
             storeRevision += 1
             return
         }
+        isApplying = true
+        statusMessage = "Undoing \(entry.appName)…"
         Task { @MainActor in
-            await Task.yield()
-            isApplying = true
-            statusMessage = "Undoing \(entry.appName)…"
             let url = URL(fileURLWithPath: entry.appPath)
             do {
                 if let previous = entry.previous {
