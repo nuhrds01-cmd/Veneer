@@ -127,23 +127,43 @@ enum BackupService {
     }
 
     static func iconFile(for item: IconCustomization, in iconsDir: URL) -> URL? {
-        let base = safeFileName(for: item)
+        let names = [safeFileName(for: item), legacyFileName(for: item)]
         let fm = FileManager.default
         guard let files = try? fm.contentsOfDirectory(at: iconsDir, includingPropertiesForKeys: nil) else {
             return nil
         }
-        return files.first { $0.deletingPathExtension().lastPathComponent == base }
+        return files.first { names.contains($0.deletingPathExtension().lastPathComponent) }
     }
 
     // MARK: - Helpers
 
     private static func safeFileName(for item: IconCustomization) -> String {
-        let raw = item.bundleIdentifier ?? item.appName
-        let cleaned = raw
+        let cleaned = sanitizedName(item.bundleIdentifier ?? item.appName)
+        // Path token keeps two installs that share a bundle id or display name
+        // from overwriting the same file in icons/.
+        return "\(cleaned.prefix(60))-\(stableToken(item.appPath))"
+    }
+
+    /// Names written by backups from before the path token. Import still finds them.
+    private static func legacyFileName(for item: IconCustomization) -> String {
+        String(sanitizedName(item.bundleIdentifier ?? item.appName).prefix(80))
+    }
+
+    private static func sanitizedName(_ raw: String) -> String {
+        raw
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")
             .replacingOccurrences(of: " ", with: "_")
-        return String(cleaned.prefix(80))
+    }
+
+    /// FNV-1a. Stable across processes, unlike Swift's Hasher.
+    private static func stableToken(_ path: String) -> String {
+        var hash: UInt32 = 2166136261
+        for byte in path.utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 16777619
+        }
+        return String(format: "%08x", hash)
     }
 
     private static func dateStamp() -> String {

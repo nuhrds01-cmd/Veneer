@@ -52,7 +52,7 @@ struct AppDetailView: View {
             tones = [:]
             analyzing = true
             for icon in library.remoteIcons {
-                let image = await ImageCache.shared.image(for: icon.previewURL)
+                let image = await ImageCache.shared.image(for: icon.previewURL ?? icon.downloadURL)
                 guard !Task.isCancelled else { return }
                 if let image { tones[icon.id] = Self.classify(image) }
             }
@@ -431,7 +431,7 @@ struct RemoteIconCell: View {
         .help("Apply \(icon.attribution)")
         .onHover { hovering = $0 }
         .task(id: icon.id) {
-            preview = await ImageCache.shared.image(for: icon.previewURL)
+            preview = await ImageCache.shared.image(for: icon.previewURL ?? icon.downloadURL)
         }
     }
 }
