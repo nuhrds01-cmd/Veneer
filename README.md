@@ -108,7 +108,7 @@ Choose **Veneer → Check for Updates…** to compare your version with the late
 
 **Created by [Stephen Castel](https://github.com/nuhrds01-cmd)**
 
-Veneer is a native macOS app built with SwiftUI and released under the [MIT License](LICENSE).
+Veneer is a native macOS app built with SwiftUI and released under the [MIT License](LICENSE). [Privacy](https://nulltty.dev/privacy).
 
 Found a bug or have an idea? [Open an issue](https://github.com/nuhrds01-cmd/Veneer/issues/new). For icon problems, include the app name and your macOS version.
 
