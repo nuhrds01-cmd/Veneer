@@ -186,6 +186,7 @@ private struct AboutVeneer: View {
     }
 
     private let repo = URL(string: "https://github.com/nuhrds01-cmd/Veneer")!
+    private let privacy = URL(string: "https://nulltty.dev/privacy")!
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
 
@@ -218,6 +219,7 @@ private struct AboutVeneer: View {
                 Link("Releases", destination: repo.appendingPathComponent("releases"))
                 Link("Report an issue", destination: repo.appendingPathComponent("issues/new"))
                 Link("MIT License", destination: repo.appendingPathComponent("blob/main/LICENSE"))
+                Link("Privacy", destination: privacy)
             }.font(.callout)
             Text("Community icons by creators on [macOSicons](https://macosicons.com).")
                 .font(.caption).foregroundStyle(.secondary)
